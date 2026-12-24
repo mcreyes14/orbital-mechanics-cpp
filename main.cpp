@@ -2,6 +2,7 @@
 #include <Eigen/Dense>
 #include "func.h"
 #include "propagator.h"
+#include "constants.h"
 
 using namespace std;
 using namespace Eigen;
