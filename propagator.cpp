@@ -2,6 +2,7 @@
 #include <boost/numeric/odeint.hpp>
 #include <iostream>
 #include "propagator.h"
+#include "forces.h"
 
 namespace odeint = boost::numeric::odeint; // set short name
 
@@ -12,9 +13,9 @@ State propagateRKF78(const State& s0, double mu, double tEnd){
     auto twoBody = [mu](const State& s, State& ds, double /*t*/){
         const Eigen::Vector3d r = s.head<3>(); // position vector
         const Eigen::Vector3d v = s.tail<3>(); // velocity vector
-        const double r_norm = r.norm(); // position magnitude
         
-        const Eigen::Vector3d accel = -mu*r/(r_norm*r_norm*r_norm);
+        const Eigen::Vector3d accel = accelTwoBody(r,mu);
+
         ds << v, accel;
     };
 
