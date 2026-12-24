@@ -28,6 +28,15 @@ double deg2rad(double deg){
     return rad;
 }
 
+double wrapTo2Pi(double angle){
+    constexpr double two_pi = 2.0*numbers::pi;
+    angle = fmod(angle,two_pi);
+    if (angle<0.0){
+        angle+=two_pi;
+    }
+    return angle;
+}
+
 double OE::period() const{
     double T = 2*numbers::pi*sqrt(pow(a,3)/mu);
     return T;
@@ -103,3 +112,28 @@ double OE::angMom() const{
     return ret;
 }
 
+double solveKepler(double M, double ecc) {
+    double E = (ecc>0.8) ? numbers::pi : M;
+    double tol = 1e-12;
+    double del=tol+1;
+    int iter = 1000;
+    for (int i=0;i<iter;i++){
+        del = -(M-E+ecc*sin(E))/(ecc*cos(E)-1);
+        E += del;
+        if (abs(del)<tol){
+            return E;
+        }
+    }
+    throw runtime_error("solveKepler: did not converge");
+}
+
+OE OE::propagateKepler(double t) const{
+    double E0 = eAnom();
+    double M0 = E0-ecc*sin(E0);
+    double M = M0 + meanMotion()*t;
+    double E = solveKepler(wrapTo2Pi(M),ecc);
+    double nu = 2*atan(sqrt((1+ecc)/(1-ecc))*tan(E/2));
+
+    return OE(a,ecc,inc,arg_per,lonAN,nu,mu);
+
+}

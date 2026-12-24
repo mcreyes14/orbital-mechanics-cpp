@@ -30,5 +30,14 @@ int main(){
     Vector3d veci=oe.v_ECI();
     cout << "velocity " << veci.norm() << endl;
     cout << "h: " << oe.angMom() << endl;
+
+    // testing propagation with Kepler's Problem
+    OE later = oe.propagateKepler(T);
+    cout << "error after 1 period: " << (later.r_ECI() - reci).norm() << endl;
+
+    OE half = oe.propagateKepler(T/2);
+    OE back = half.propagateKepler(-T/2);
+    cout << "error there and back: " << (back.r_ECI() - reci).norm() << endl;
+    
     return 0;
 }

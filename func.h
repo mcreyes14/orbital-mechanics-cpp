@@ -14,6 +14,8 @@ public:
     double eAnom() const;
     double angMom() const;
 
+    OE propagateKepler(double t) const;
+
     Eigen::Vector3d r_ECI() const;
     Eigen::Vector3d v_ECI() const;
 private:
@@ -24,3 +26,6 @@ private:
 };
 
 double deg2rad(double deg);
+double wrapTo2Pi(double angle);
+
+double solveKepler(double M, double ecc);
