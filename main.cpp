@@ -1,6 +1,7 @@
 #include <iostream>
 #include <Eigen/Dense>
 #include "func.h"
+#include "propagator.h"
 
 using namespace std;
 using namespace Eigen;
@@ -38,6 +39,20 @@ int main(){
     OE half = oe.propagateKepler(T/2);
     OE back = half.propagateKepler(-T/2);
     cout << "error there and back: " << (back.r_ECI() - reci).norm() << endl;
+
+    // RKF7(8) Setup
+    State s0;
+    s0 << reci,veci;
+    const double tEnd=0.4*T;
+
+    const State sEnd = propagateRKF78(s0,mu,tEnd);
     
+    const Vector3d rNum = sEnd.head<3>();
+    const Vector3d rKep = oe.propagateKepler(tEnd).r_ECI();
+    
+    // Check results
+    cout << "RKF78 vs Kepler: " << (rNum-rKep).norm() << endl;
+
+
     return 0;
 }

@@ -12,6 +12,7 @@ Given a semi-major axis, eccentricity, inclination, argument of periapsis, longi
 - Specific angular momentum
 - Eccentric anomaly
 - Kepler's equation solver, to find position at a given time
+- Numerical orbit propagation (RKF78)
 
 Invalid inputs, such as a negative semi-major axis, throw an exception.
 
@@ -20,6 +21,7 @@ Invalid inputs, such as a negative semi-major axis, throw an exception.
 - A C++20 compiler (`g++` or Clang)
 - GNU Make
 - [Eigen](https://eigen.tuxfamily.org)
+- Boost
 
 ## Build and run
 
@@ -72,10 +74,11 @@ h: 0.848528
 |---|---|
 | `func.h` | The `OE` class and function declarations |
 | `func.cpp` | The orbital mechanics |
+| `propagator.h` | The propagator and function declaration |
+| `propagator.cpp` | Propagtor |
 | `main.cpp` | Example program |
 | `Makefile` | Build rules |
 
 ## Planned
 
 - Position and velocity back to orbital elements
-- Numerical orbit propagation (RK4)
