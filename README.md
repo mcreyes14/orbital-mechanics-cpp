@@ -37,7 +37,7 @@ make run EIGEN_DIR=/path/to/eigen3
 
 `make clean` removes the build files.
 
-Developed on Windows with MSYS2. The Makefile also has macOS settings (Homebrew), must update .vscode fro mac users.
+Developed on Windows with MSYS2. The Makefile also has macOS settings (Homebrew), must update .vscode for mac users.
 
 ## Example
 
@@ -75,7 +75,7 @@ h: 0.848528
 | `func.h` | The `OE` class and function declarations |
 | `func.cpp` | The orbital mechanics |
 | `propagator.h` | The propagator and function declaration |
-| `propagator.cpp` | Propagtor |
+| `propagator.cpp` | Propagator |
 | `main.cpp` | Example program |
 | `Makefile` | Build rules |
 
