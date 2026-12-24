@@ -1,0 +1,105 @@
+
+#include <cmath>
+#include <numbers>
+#include <Eigen/Dense>
+#include <Eigen/Geometry>
+#include <stdexcept>
+#include "func.h"
+
+using namespace std;
+using namespace Eigen;
+
+OE::OE(double a_, double ecc_,double inc_,double arg_per_,double lonAN_,double trueAnom_, double mu_) // constructor
+    : a(a_), ecc(ecc_), inc(inc_), arg_per(arg_per_), lonAN(lonAN_), trueAnom(trueAnom_), mu(mu_) {
+    if (!(a > 0)) {
+        throw invalid_argument("OE: a must be positive");
+    }
+    if (!(ecc >= 0 && ecc < 1)) {
+        throw invalid_argument("OE: ecc must be in [0, 1)");
+    }
+    if (!(mu > 0)) {
+        throw invalid_argument("OE: mu must be positive");
+    }        
+
+}
+
+double deg2rad(double deg){
+    double rad = deg/180.0*(numbers::pi);
+    return rad;
+}
+
+double OE::period() const{
+    double T = 2*numbers::pi*sqrt(pow(a,3)/mu);
+    return T;
+}
+
+double OE::orbitEnergy() const{
+    double energy = -(mu/(2*a));
+    return energy;
+}
+
+double OE::meanMotion() const{
+    double ret = (2*numbers::pi)/period();
+    return ret;
+}
+
+double OE::eAnom() const{
+    double ret = 2*atan(sqrt((1-ecc)/(1+ecc))*tan(trueAnom/2));
+    return ret;
+}
+
+Vector3d OE::rpqw() const{
+    double E = eAnom();
+    double xp=a*(cos(E)-ecc);
+    double yp=a*sqrt(1-ecc*ecc)*sin(E);
+
+    Vector3d ret(xp,yp,0.0);
+
+    return ret;
+}
+
+Vector3d OE::vpqw() const{
+    double E = eAnom();
+    double n = meanMotion();
+    double r=a*(1-ecc*cos(E));
+    double vp=-n*a*a*sin(E)/r;
+    double vq=n*a*a*sqrt(1-ecc*ecc)*cos(E)/r;
+
+    Vector3d ret(vp,vq,0.0);
+
+    return ret;
+}
+
+Matrix3d OE::DCM(int n, double theta) const{
+    Matrix3d R;
+    if (n==1){
+        R << 1,0,0, 0,cos(theta),sin(theta), 0,-sin(theta),cos(theta);
+    } else if (n==2){
+        R << cos(theta),0,-sin(theta), 0,1,0, sin(theta),0,cos(theta);
+    }else if (n==3){
+        R << cos(theta),sin(theta),0, -sin(theta),cos(theta),0, 0,0,1;
+    } else {
+        throw invalid_argument("DCM: axis must be 1, 2 or 3");
+    }
+
+    return R;
+}
+
+Matrix3d OE::pqw2eci() const {
+    return DCM(3,-lonAN)*DCM(1,-inc)*DCM(3,-arg_per);
+}
+
+Vector3d OE::r_ECI() const{
+    return pqw2eci()*rpqw();
+}
+
+Vector3d OE::v_ECI() const{
+    return pqw2eci()*vpqw();
+}
+
+double OE::angMom() const{
+    Vector3d angmomVec = r_ECI().cross(v_ECI());
+    double ret = angmomVec.norm();
+    return ret;
+}
+
