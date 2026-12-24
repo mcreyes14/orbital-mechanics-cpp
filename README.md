@@ -37,7 +37,7 @@ make run EIGEN_DIR=/path/to/eigen3
 
 `make clean` removes the build files.
 
-Developed on Windows with MSYS2. The Makefile also has macOS settings (Homebrew), which have not been tested yet.
+Developed on Windows with MSYS2. The Makefile also has macOS settings (Homebrew), must update .vscode fro mac users.
 
 ## Example
 
