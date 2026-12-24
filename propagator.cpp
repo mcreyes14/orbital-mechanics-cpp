@@ -6,7 +6,7 @@
 
 namespace odeint = boost::numeric::odeint; // set short name
 
-State propagateRKF78(const State& s0, double mu, double tEnd){
+State propagateRKF78(const State& s0, double mu, double tEnd, const bool printPath){
     // RKF7(8) setup
     State s = s0;
     // odefunction()
@@ -26,11 +26,14 @@ State propagateRKF78(const State& s0, double mu, double tEnd){
 
     // Propagate
     const auto steps = odeint::integrate_adaptive(stepper, twoBody, s, 0.0, tEnd, 0.01,
-        [](const State& s, double t){
-            std::cout << t << " " << s.head<3>().transpose() << std::endl;
+        [printPath](const State& s, double t){
+            if (printPath){
+                std::cout << t << " " << s.head<3>().transpose() << std::endl;
+            }
         });
-    
-    std::cout << "steps: " << steps << std::endl;
+    if (printPath){
+        std::cout << "steps: " << steps << std::endl;
+    }
 
     return s;
 }
