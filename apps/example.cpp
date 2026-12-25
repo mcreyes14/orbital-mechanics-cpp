@@ -1,8 +1,8 @@
 #include <iostream>
 #include <Eigen/Dense>
-#include "func.h"
-#include "propagator.h"
-#include "constants.h"
+#include "orbit/elements.h"
+#include "orbit/propagator.h"
+#include "orbit/constants.h"
 
 using namespace std;
 using namespace Eigen;

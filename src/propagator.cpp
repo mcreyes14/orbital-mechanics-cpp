@@ -1,8 +1,8 @@
 #include <Eigen/Dense>
 #include <boost/numeric/odeint.hpp>
 #include <iostream>
-#include "propagator.h"
-#include "forces.h"
+#include "orbit/propagator.h"
+#include "orbit/forces.h"
 
 namespace odeint = boost::numeric::odeint; // set short name
 

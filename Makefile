@@ -13,24 +13,33 @@ else
     INCLUDES  := -isystem $(EIGEN_DIR) -isystem $(BOOST_DIR)
 endif
 
-EXEC     := main$(EXE)
-SRC      := $(wildcard *.cpp)
-OBJ      := $(SRC:.cpp=.o)
+# Library: every .cpp in src/, compiled into build/
+SRC      := $(wildcard src/*.cpp)
+OBJ      := $(SRC:src/%.cpp=build/%.o)
+
+# Example program: apps/example.cpp + the library
+EXEC     := build/example$(EXE)
+APP_OBJ  := build/apps/example.o
 
 CXX      := g++
-CPPFLAGS := $(INCLUDES) -MMD -MP
+CPPFLAGS := -Iinclude $(INCLUDES) -MMD -MP
 CXXFLAGS := -std=c++20 -Wall -Wextra -g -O2
 
-$(EXEC): $(OBJ)
+$(EXEC): $(APP_OBJ) $(OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
-%.o: %.cpp
+build/apps/%.o: apps/%.cpp
+	@mkdir -p $(@D)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
 
--include $(OBJ:.o=.d)
+build/%.o: src/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
+
+-include $(OBJ:.o=.d) $(APP_OBJ:.o=.d)
 
 .PHONY: run clean
 run: $(EXEC)
 	./$(EXEC)
 clean:
-	$(RM) $(EXEC) $(OBJ) $(OBJ:.o=.d)
+	$(RM) -r build

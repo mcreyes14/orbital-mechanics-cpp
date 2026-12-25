@@ -1,4 +1,4 @@
-#include "forces.h"
+#include "orbit/forces.h"
 
 Eigen::Vector3d accelTwoBody(const Eigen::Vector3d& r, double mu){
     const double r_norm = r.norm(); // position magnitude      
