@@ -39,7 +39,7 @@ make run EIGEN_DIR=/path/to/eigen3
 
 All build output goes in `build/`. `make clean` deletes it.
 
-Developed on Windows with MSYS2. The Makefile also has macOS settings (Homebrew), must update .vscode for mac users.
+Developed on Windows with MSYS2. The Makefile also has macOS settings (Homebrew).
 
 ## Example
 

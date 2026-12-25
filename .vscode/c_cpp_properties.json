@@ -3,6 +3,7 @@
         {
             "name": "Win32",
             "includePath": [
+                "${workspaceFolder}/include",
                 "${workspaceFolder}/**",
                 "C:/msys64/mingw64/include"
             ],
@@ -15,6 +16,18 @@
             "cStandard": "gnu23",
             "cppStandard": "gnu++20",
             "intelliSenseMode": "windows-gcc-x64"
+        },
+        {
+            "name": "Mac",
+            "includePath": [
+                "${workspaceFolder}/include",
+                "/opt/homebrew/include/eigen3",
+                "/opt/homebrew/include"
+            ],
+            "compilerPath": "/usr/bin/clang++",
+            "cStandard": "c17",
+            "cppStandard": "c++20",
+            "intelliSenseMode": "macos-clang-arm64"
         }
     ],
     "version": 4
