@@ -4,6 +4,7 @@
 #include "orbit/propagator.h"
 #include "orbit/constants.h"
 
+using namespace orbit;
 using namespace std;
 using namespace Eigen;
 

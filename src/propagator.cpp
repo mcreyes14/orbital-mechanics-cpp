@@ -6,6 +6,7 @@
 
 namespace odeint = boost::numeric::odeint; // set short name
 
+namespace orbit {
 State propagateRKF78(const State& s0, double mu, double Re, double J2, double tEnd, const bool printPath){
     // RKF7(8) setup
     State s = s0;
@@ -36,4 +37,6 @@ State propagateRKF78(const State& s0, double mu, double Re, double J2, double tE
     }
 
     return s;
+}
+
 }

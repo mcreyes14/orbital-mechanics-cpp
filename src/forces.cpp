@@ -1,5 +1,7 @@
 #include "orbit/forces.h"
 
+namespace orbit {
+
 Eigen::Vector3d accelTwoBody(const Eigen::Vector3d& r, double mu){
     const double r_norm = r.norm(); // position magnitude      
     const Eigen::Vector3d accel = -mu*r/(r_norm*r_norm*r_norm);
@@ -24,4 +26,6 @@ Eigen::Vector3d accelJ2(const Eigen::Vector3d& r, double mu, double Re, double J
     Eigen::Vector3d accel(ax,ay,az);
 
     return accel;
+}
+
 }

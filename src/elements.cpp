@@ -1,4 +1,3 @@
-
 #include <cmath>
 #include <numbers>
 #include <Eigen/Dense>
@@ -9,6 +8,7 @@
 using namespace std;
 using namespace Eigen;
 
+namespace orbit {
 OE::OE(double a_, double ecc_,double inc_,double arg_per_,double lonAN_,double trueAnom_, double mu_) // constructor
     : a(a_), ecc(ecc_), inc(inc_), arg_per(arg_per_), lonAN(lonAN_), trueAnom(trueAnom_), mu(mu_) {
     if (!(a > 0)) {
@@ -135,5 +135,7 @@ OE OE::propagateKepler(double t) const{
     double nu = 2*atan(sqrt((1+ecc)/(1-ecc))*tan(E/2));
 
     return OE(a,ecc,inc,arg_per,lonAN,nu,mu);
+
+}
 
 }

@@ -4,6 +4,7 @@
 
 #include <Eigen/Dense>
 
+namespace orbit {
 class OE{
 public:
     double a,ecc,inc,arg_per,lonAN,trueAnom,mu;
@@ -29,3 +30,4 @@ double deg2rad(double deg);
 double wrapTo2Pi(double angle);
 
 double solveKepler(double M, double ecc);
+} // namespace orbit
