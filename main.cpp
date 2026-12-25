@@ -9,8 +9,10 @@ using namespace Eigen;
 
 
 int main(){
-    double mu = 1;
-    double a=2;
+    double mu = 1.0;
+    double Re = 0.0;
+    double J2 = 0.0;
+    double a=2.0;
     double ecc=0.8;
     double inc= deg2rad(60);
     double arg_per = deg2rad(-90);
@@ -46,7 +48,7 @@ int main(){
     s0 << reci,veci;
     const double tEnd=0.4*T;
 
-    const State sEnd = propagateRKF78(s0,mu,tEnd);
+    const State sEnd = propagateRKF78(s0,mu,Re,J2,tEnd);
     
     const Vector3d rNum = sEnd.head<3>();
     const Vector3d rKep = oe.propagateKepler(tEnd).r_ECI();
