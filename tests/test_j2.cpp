@@ -72,16 +72,22 @@ void testTwoBody(){
 
 }
 
-void testHz(){
-   
-    const OE oe = testOrbit();
-    
-    const Eigen::Vector3d r0 = oe.r_ECI();
-    const Eigen::Vector3d v0 = oe.v_ECI();
+double energyJ2(const State& s){
+    double r = s.head<3>().norm();
+    double v = s.tail<3>().norm();
+    double z = s(2);
 
-    const Eigen::Vector3d h0 = r0.cross(v0);
+    double E = v*v/2 - mu/r + mu*J2*Re*Re/(2*r*r*r) * (3*z*z/(r*r) - 1);
+
+
+    return E;
+}
+
+void testHz(){
 
     State s0 = testState();
+
+    const Eigen::Vector3d h0 = s0.head<3>().cross(s0.tail<3>());
 
     const State sEnd = propagateRKF78(s0, mu, Re, J2,tEnd);
     
@@ -99,10 +105,30 @@ void testHz(){
 
 }
 
+void testEnergy(){
+
+    State s0 = testState();
+
+    const double E0 = energyJ2(s0);
+
+    const State sEnd = propagateRKF78(s0, mu, Re, J2,tEnd);
+    
+    const double Eend = energyJ2(sEnd);
+
+    const double rel_error_energy = abs(Eend-E0)/abs(E0);
+    // Check results
+    // measured 3.82928e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
+    const double tol_E = 3.8e-11;
+
+    check("J2, energy error", rel_error_energy, tol_E);
+
+}
+
 int main(){
 
     testTwoBody();
     testHz();
+    testEnergy();
     
     return failures > 0 ? 1 : 0;
 }
