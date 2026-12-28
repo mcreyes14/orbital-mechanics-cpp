@@ -22,6 +22,8 @@ EXEC     := build/example$(EXE)
 APP_OBJ  := build/apps/example.o
 TEST_EXEC:= build/test_j2$(EXE)
 TEST_OBJ := build/tests/test_j2.o
+CSV_EXEC := build/elements_csv$(EXE)
+CSV_OBJ  := build/apps/elements_csv.o
 
 CXX      := g++
 CPPFLAGS := -Iinclude $(INCLUDES) -MMD -MP
@@ -30,6 +32,8 @@ CXXFLAGS := -std=c++20 -Wall -Wextra -g -O2
 $(EXEC): $(APP_OBJ) $(OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 $(TEST_EXEC): $(TEST_OBJ) $(OBJ)
+	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+$(CSV_EXEC): $(CSV_OBJ) $(OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 build/apps/%.o: apps/%.cpp
@@ -44,12 +48,14 @@ build/tests/%.o: tests/%.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
 
--include $(OBJ:.o=.d) $(APP_OBJ:.o=.d) $(TEST_OBJ:.o=.d)
+-include $(OBJ:.o=.d) $(APP_OBJ:.o=.d) $(TEST_OBJ:.o=.d) $(CSV_OBJ:.o=.d)
 
-.PHONY: run clean test
+.PHONY: run clean test csv
 run: $(EXEC)
 	./$(EXEC)
 clean:
 	$(RM) -r build
 test: $(TEST_EXEC)
 	./$(TEST_EXEC)
+csv: $(CSV_EXEC)	
+	./$(CSV_EXEC)
