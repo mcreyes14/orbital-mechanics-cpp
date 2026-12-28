@@ -2,6 +2,7 @@
 #include <boost/numeric/odeint.hpp>
 #include <iostream>
 #include <stdexcept>
+#include <cmath>
 #include "orbit/propagator.h"
 #include "orbit/forces.h"
 
@@ -14,7 +15,7 @@ static auto makeDynamics(double mu, double Re, double J2){
         const Eigen::Vector3d r = s.head<3>(); // position vector
             const Eigen::Vector3d v = s.tail<3>(); // velocity vector
         
-            const Eigen::Vector3d accel = accelTwoBody(r,mu) + accelJ2(r,mu,Re,J2);
+            const Eigen::Vector3d accel = accelTwoBody(r,mu) + accelJ2(r,mu,Re,J2); //
 
             ds << v, accel;
     };
@@ -27,8 +28,8 @@ State propagateRKF78(const State& s0, double mu, double Re, double J2, double tE
     auto dynamics = makeDynamics(mu, Re, J2);
 
     // integrator settings
-    const double absTol=1e-12;
-    const double relTol=1e-12;
+    const double absTol=1e-14;
+    const double relTol=1e-16;
     auto stepper= odeint::make_controlled<odeint::runge_kutta_fehlberg78<State>>(absTol,relTol);
 
     // Propagate

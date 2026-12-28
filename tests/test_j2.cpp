@@ -94,7 +94,7 @@ double energyJ2(const State& s){
     double v = s.tail<3>().norm();
     double z = s(2);
 
-    double E = v*v/2 - mu/r + mu*J2*Re*Re/(2*r*r*r) * (3*z*z/(r*r) - 1);
+    double E = v*v/2.0 - mu/r + mu*J2*Re*Re/(2.0*r*r*r) * (3.0*z*z/(r*r) - 1.0);
 
 
     return E;
