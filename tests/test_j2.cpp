@@ -158,12 +158,28 @@ void testRoundTrip(){
     checkRoundTrip("orbit 2", testOrbit2());
 }
 
+void testPath(){
+    const double dt = 60.0;
+    const Trajectory path = propagateRKF78Path(testState(), mu, Re, 0, tEnd,dt);
+    check("path points", path.t.size() - 1441.0, 0.0);
+
+    const OE oe = testOrbit();
+    double maxErr = 0.0;
+    for (size_t i = 0; i < path.t.size(); i++){
+        const Eigen::Vector3d rKep = oe.propagateKepler(path.t[i]).r_ECI();
+        maxErr = max(maxErr, abs((path.s[i].head<3>()-rKep).norm()));
+    }
+    // measured 4.0e-8 km, the largest over 1441 points; tol is about 10x that
+    check("max position error",maxErr,4e-7);
+}
+
 int main(){
 
     testTwoBody();
     testHz();
     testEnergy();
     testRoundTrip();
+    testPath();
     
     return failures > 0 ? 1 : 0;
 }
