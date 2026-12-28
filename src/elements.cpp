@@ -138,4 +138,46 @@ OE OE::propagateKepler(double t) const{
 
 }
 
+OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu){
+    
+    // geometric parameters
+    const Eigen::Vector3d h = r.cross(v); // specific angular momentum vector in eci
+    const double h_norm = h.norm();
+
+    Eigen::Vector3d k_unit; // k unit vector in eci
+    k_unit << 0,0,1;
+
+    const Eigen::Vector3d node_eci = k_unit.cross(h/h_norm); // node vector towards ascending node in eci
+
+    const Eigen::Vector3d ecc_eci = 1/mu*(v.cross(h) - mu*r/r.norm()); // ecentricity vector eci
+
+    const double ecc = ecc_eci.norm(); // orbit eccentricity
+
+    if (ecc < 1e-10){
+        throw invalid_argument("state2OE: circular orbit, arg_per is undefined");
+    }
+    if (node_eci.norm()<1e-10){
+        throw invalid_argument("state2OE: equatorial orbit, lonAN is undefined");
+    }
+
+    const double p = h_norm*h_norm/mu; // semi-laturs rectum
+    const double a = p/(1-ecc*ecc); // orbit semi-major axis
+
+    // orientation of orbit
+    const double I = wrapTo2Pi(atan2(hypot(h[0],h[1]),h[2]));
+
+    const double RAAN = wrapTo2Pi(atan2(h[0],-h[1])); // orbit right ascension of ascending node
+
+    const double arg_per = wrapTo2Pi(atan2(ecc_eci.dot(h.cross(node_eci))/h_norm,ecc_eci.dot(node_eci))); // orbit argument of periapsis
+
+    // anomalies
+    const double f = wrapTo2Pi(atan2(h_norm*r.dot(v), h_norm*h_norm - mu*r.norm()));
+
+    const OE oe = {a,ecc,I,arg_per,RAAN,f,mu};
+
+    return oe;
+
 }
+
+}
+

@@ -30,4 +30,6 @@ double deg2rad(double deg);
 double wrapTo2Pi(double angle);
 
 double solveKepler(double M, double ecc);
+
+OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu);
 } // namespace orbit
