@@ -1,6 +1,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <cmath>
 #include "orbit/elements.h"
 #include "orbit/propagator.h"
 #include "orbit/constants.h"
@@ -22,6 +23,10 @@ void check(const string& name, double err, double tol ){
     }
 }
 
+double angleDiff(double a, double b){
+    return abs(remainder(a-b,2*numbers::pi));
+}
+
 OE testOrbit(){
     const double a = 7000;
     const double ecc = 0.01;
@@ -29,6 +34,18 @@ OE testOrbit(){
     const double arg_per = deg2rad(30);
     const double lonAN = deg2rad(40);
     const double trueAnom = deg2rad(50);
+
+    OE oe = {a, ecc, inc, arg_per, lonAN, trueAnom, mu};  
+    return oe; 
+}
+
+OE testOrbit2(){
+    const double a = 7000;
+    const double ecc = 0.01;
+    const double inc = deg2rad(50);
+    const double arg_per = deg2rad(200);
+    const double lonAN = deg2rad(300);
+    const double trueAnom = deg2rad(250);
 
     OE oe = {a, ecc, inc, arg_per, lonAN, trueAnom, mu};  
     return oe; 
@@ -124,11 +141,29 @@ void testEnergy(){
 
 }
 
+void checkRoundTrip(const string& name, const OE& oe){
+    const OE back = state2OE(oe.r_ECI(),oe.v_ECI(), mu);
+
+    check(name + " a", abs(back.a - oe.a)/oe.a, 1.1e-14);
+    check(name + " e", abs(back.ecc - oe.ecc)/oe.ecc, 6.76542e-14);
+    check(name + " i", angleDiff(back.inc,oe.inc), 1.4766e-13);
+    check(name + " arg", angleDiff(back.arg_per,oe.arg_per), 1.4766e-13);
+    check(name + " lonAn", angleDiff(back.lonAN,oe.lonAN), 1.11022e-14);
+    check(name + " true anom", angleDiff(back.trueAnom,oe.trueAnom), 8.65974e-14);
+
+}
+
+void testRoundTrip(){
+    checkRoundTrip("orbit 1", testOrbit());
+    checkRoundTrip("orbit 2", testOrbit2());
+}
+
 int main(){
 
     testTwoBody();
     testHz();
     testEnergy();
+    testRoundTrip();
     
     return failures > 0 ? 1 : 0;
 }
