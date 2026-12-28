@@ -57,4 +57,11 @@ Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v){
 
 }
 
+Eigen::Matrix3d gradTwoBody(const Eigen::Vector3d& r, double mu){
+
+    const double r_norm = r.norm();
+    
+    return mu*(3.0*r*r.transpose()/pow(r_norm,5) - Eigen::Matrix3d::Identity()/pow(r_norm,3));
+}
+
 }
