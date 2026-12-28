@@ -1,7 +1,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
-#include <cmath>
+#include <numbers>
 #include "orbit/elements.h"
 #include "orbit/propagator.h"
 #include "orbit/constants.h"
