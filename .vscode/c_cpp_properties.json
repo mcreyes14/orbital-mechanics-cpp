@@ -5,7 +5,8 @@
             "includePath": [
                 "${workspaceFolder}/include",
                 "${workspaceFolder}/**",
-                "C:/msys64/mingw64/include"
+                "C:/msys64/mingw64/include",
+                "${env:USERPROFILE}/cspice/include"
             ],
             "defines": [
                 "_DEBUG",

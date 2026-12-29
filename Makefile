@@ -3,14 +3,17 @@ ifeq ($(OS),Windows_NT)
     # MSYS2: g++ finds Boost by itself (ucrt64/include)
     EXE       := .exe
     EIGEN_DIR ?= C:/msys64/mingw64/include
-    INCLUDES  := -isystem $(EIGEN_DIR)
+    SPICE_DIR ?= $(subst \,/,$(USERPROFILE))/cspice
+    INCLUDES  := -isystem $(EIGEN_DIR) -isystem $(SPICE_DIR)/include
+    LDFLAGS   := -L$(SPICE_DIR)/lib
 else
-    # macOS: Homebrew (brew install eigen boost)
+    # macOS: Homebrew (brew install eigen boost cspice)
     EXE       :=
     BREW      := $(shell brew --prefix)
     EIGEN_DIR ?= $(BREW)/include/eigen3
     BOOST_DIR ?= $(BREW)/include
     INCLUDES  := -isystem $(EIGEN_DIR) -isystem $(BOOST_DIR)
+    LDFLAGS   := -L$(BREW)/lib
 endif
 
 # Library: every .cpp in src/, compiled into build/
@@ -27,6 +30,7 @@ CSV_OBJ  := build/apps/elements_csv.o
 
 CXX      := g++
 CPPFLAGS := -Iinclude $(INCLUDES) -MMD -MP
+LDLIBS   := -lcspice
 CXXFLAGS := -std=c++20 -Wall -Wextra -g -O2
 
 $(EXEC): $(APP_OBJ) $(OBJ)
