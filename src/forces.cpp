@@ -1,67 +1,53 @@
 #include "orbit/forces.h"
 
+#include <cmath>
+
 namespace orbit {
 
-Eigen::Vector3d accelTwoBody(const Eigen::Vector3d& r, double mu){
-    const double r_norm = r.norm(); // position magnitude      
-    const Eigen::Vector3d accel = -mu*r/(r_norm*r_norm*r_norm);
-    return accel;
+static constexpr double METERS_PER_KM = 1000.0;
+
+Eigen::Vector3d accelTwoBody(const Eigen::Vector3d& r, double mu) {
+    const double rNorm = r.norm();
+    return -mu * r / std::pow(rNorm, 3);
 }
 
-Eigen::Vector3d accelJ2(const Eigen::Vector3d& r, double mu, double Re, double J2){
-    const double r_norm = r.norm();
-    const double rpow5 = r_norm*r_norm*r_norm*r_norm*r_norm;
-    const double rpow7 = r_norm*r_norm*r_norm*r_norm*r_norm*r_norm*r_norm;
-    //const double k = 1.5*J2*mu*Re*Re/rpow5;
+Eigen::Vector3d accelJ2(const Eigen::Vector3d& r, double mu, double Re, double J2) {
+    const double x = r(0);
+    const double y = r(1);
+    const double z = r(2);
 
-    const double x=r(0);
-    const double y=r(1);
-    const double z=r(2);
+    const double rNorm = r.norm();
+    const double k = 1.5 * J2 * mu * Re * Re / std::pow(rNorm, 5);  // [1/s^2] common J2 factor
+    const double zRatioSq = (z * z) / (rNorm * rNorm);              // [-] (z / |r|)^2
 
-    //const double z_r_ratio = z*z/(r_norm*r_norm);
+    const double ax = k * x * (5.0 * zRatioSq - 1.0);
+    const double ay = k * y * (5.0 * zRatioSq - 1.0);
+    const double az = k * z * (5.0 * zRatioSq - 3.0);
 
-    const double ax = (-3.0/2.0*mu*J2/pow(r_norm,5.0)*Re*Re + 15.0/2.0*mu*J2*Re*Re/pow(r_norm,7.0)*z*z)*x;
-    const double ay = (-3.0/2.0*mu*J2/pow(r_norm,5.0)*Re*Re + 15.0/2.0*mu*J2*Re*Re/pow(r_norm,7.0)*z*z)*y;
-    const double az = (-9.0/2.0*mu*J2/pow(r_norm,5.0)*Re*Re + 15.0/2.0*mu*J2*Re*Re/pow(r_norm,7.0)*z*z)*z;
-
-    Eigen::Vector3d accel(ax,ay,az);
-
-    return accel;
+    return Eigen::Vector3d(ax, ay, az);
 }
 
-Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v){
-    const double r_norm = r.norm();
+Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v, const DragProperties& drag,
+                          const ExponentialAtmosphere& atmosphere, double omega) {
+    // Velocity relative to the rotating atmosphere [km/s]
+    const Eigen::Vector3d omegaVec(0.0, 0.0, omega);
+    const Eigen::Vector3d vRel = v - omegaVec.cross(r);
 
-    const double x=r(0);
-    const double y=r(1);
-    const double z=r(2);
-    const double xdot=v(0);
-    const double ydot=v(1);
-    const double zdot=v(2);
+    // Density at the current radius [kg/m^3]
+    const double density =
+        atmosphere.refDensity * std::exp(-(r.norm() - atmosphere.refRadius) / atmosphere.scaleHeight);
 
-    const double Cd = 2.0;
-    const double A = 3.6/1e6;
-    const double m = 1350.0;
-    const double den0 = 4e-13*(1e9);
-    const double r0 = 7298.145;
-    const double H = 200.0;
-    const double thetaRate =  7.29211585530066e-5;
-    const double denA = den0*exp(-(r_norm - r0)/H);
+    // Cd * A / m [m^2/kg]
+    const double areaToMass = drag.dragCoeff * drag.projectedArea / drag.mass;
 
-    const Eigen::Vector3d vA(xdot+thetaRate*y, ydot-thetaRate*x, zdot);
-    const double vA_norm = vA.norm();
-
-    Eigen::Vector3d accel = -0.5*Cd*A/m*denA*vA*vA_norm;
-
-    return accel;
-
+    // areaToMass * density is in 1/m, so METERS_PER_KM converts it to 1/km
+    return -0.5 * areaToMass * density * METERS_PER_KM * vRel.norm() * vRel;
 }
 
-Eigen::Matrix3d gradTwoBody(const Eigen::Vector3d& r, double mu){
+Eigen::Matrix3d gradTwoBody(const Eigen::Vector3d& r, double mu) {
+    const double rNorm = r.norm();
 
-    const double r_norm = r.norm();
-    
-    return mu*(3.0*r*r.transpose()/pow(r_norm,5) - Eigen::Matrix3d::Identity()/pow(r_norm,3));
+    return mu * (3.0 * r * r.transpose() / std::pow(rNorm, 5) - Eigen::Matrix3d::Identity() / std::pow(rNorm, 3));
 }
 
-}
+} // namespace orbit
