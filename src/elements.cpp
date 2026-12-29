@@ -9,8 +9,8 @@ using namespace std;
 using namespace Eigen;
 
 namespace orbit {
-OE::OE(double a_, double ecc_,double inc_,double arg_per_,double lonAN_,double trueAnom_, double mu_) // constructor
-    : a(a_), ecc(ecc_), inc(inc_), arg_per(arg_per_), lonAN(lonAN_), trueAnom(trueAnom_), mu(mu_) {
+OE::OE(double a_, double ecc_,double inc_,double argPeriapsis_,double raan_,double trueAnomaly_, double mu_) // constructor
+    : a(a_), ecc(ecc_), inc(inc_), argPeriapsis(argPeriapsis_), raan(raan_), trueAnomaly(trueAnomaly_), mu(mu_) {
     if (!(a > 0)) {
         throw invalid_argument("OE: a must be positive");
     }
@@ -53,11 +53,11 @@ double OE::meanMotion() const{
 }
 
 double OE::eAnom() const{
-    double ret = 2*atan(sqrt((1-ecc)/(1+ecc))*tan(trueAnom/2));
+    double ret = 2*atan(sqrt((1-ecc)/(1+ecc))*tan(trueAnomaly/2));
     return ret;
 }
 
-Vector3d OE::rpqw() const{
+Vector3d OE::r_PQW() const{
     double E = eAnom();
     double xp=a*(cos(E)-ecc);
     double yp=a*sqrt(1-ecc*ecc)*sin(E);
@@ -67,7 +67,7 @@ Vector3d OE::rpqw() const{
     return ret;
 }
 
-Vector3d OE::vpqw() const{
+Vector3d OE::v_PQW() const{
     double E = eAnom();
     double n = meanMotion();
     double r=a*(1-ecc*cos(E));
@@ -79,7 +79,7 @@ Vector3d OE::vpqw() const{
     return ret;
 }
 
-Matrix3d OE::DCM(int n, double theta) const{
+static Matrix3d DCM(int n, double theta) {
     Matrix3d R;
     if (n==1){
         R << 1,0,0, 0,cos(theta),sin(theta), 0,-sin(theta),cos(theta);
@@ -95,15 +95,15 @@ Matrix3d OE::DCM(int n, double theta) const{
 }
 
 Matrix3d OE::pqw2eci() const {
-    return DCM(3,-lonAN)*DCM(1,-inc)*DCM(3,-arg_per);
+    return DCM(3,-raan)*DCM(1,-inc)*DCM(3,-argPeriapsis);
 }
 
 Vector3d OE::r_ECI() const{
-    return pqw2eci()*rpqw();
+    return pqw2eci()*r_PQW();
 }
 
 Vector3d OE::v_ECI() const{
-    return pqw2eci()*vpqw();
+    return pqw2eci()*v_PQW();
 }
 
 double OE::angMom() const{
@@ -134,7 +134,7 @@ OE OE::propagateKepler(double t) const{
     double E = solveKepler(wrapTo2Pi(M),ecc);
     double nu = 2*atan(sqrt((1+ecc)/(1-ecc))*tan(E/2));
 
-    return OE(a,ecc,inc,arg_per,lonAN,nu,mu);
+    return OE(a,ecc,inc,argPeriapsis,raan,nu,mu);
 
 }
 
@@ -154,10 +154,10 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu){
     const double ecc = ecc_eci.norm(); // orbit eccentricity
 
     if (ecc < 1e-10){
-        throw invalid_argument("state2OE: circular orbit, arg_per is undefined");
+        throw invalid_argument("state2OE: circular orbit, argPeriapsis is undefined");
     }
     if (node_eci.norm()<1e-10){
-        throw invalid_argument("state2OE: equatorial orbit, lonAN is undefined");
+        throw invalid_argument("state2OE: equatorial orbit, raan is undefined");
     }
 
     const double p = h_norm*h_norm/mu; // semi-laturs rectum
@@ -168,12 +168,12 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu){
 
     const double RAAN = wrapTo2Pi(atan2(h[0],-h[1])); // orbit right ascension of ascending node
 
-    const double arg_per = wrapTo2Pi(atan2(ecc_eci.dot(h.cross(node_eci))/h_norm,ecc_eci.dot(node_eci))); // orbit argument of periapsis
+    const double argPeriapsis = wrapTo2Pi(atan2(ecc_eci.dot(h.cross(node_eci))/h_norm,ecc_eci.dot(node_eci))); // orbit argument of periapsis
 
     // anomalies
     const double f = wrapTo2Pi(atan2(h_norm*r.dot(v), h_norm*h_norm - mu*r.norm()));
 
-    const OE oe = {a,ecc,I,arg_per,RAAN,f,mu};
+    const OE oe = {a,ecc,I,argPeriapsis,RAAN,f,mu};
 
     return oe;
 

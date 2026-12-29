@@ -107,9 +107,8 @@ public:
     Eigen::Vector3d v_ECI() const;
 
 private:
-    Eigen::Vector3d rpqw() const;
-    Eigen::Vector3d vpqw() const;
-    Eigen::Matrix3d DCM(int n, double theta) const;
+    Eigen::Vector3d r_PQW() const;
+    Eigen::Vector3d v_PQW() const;
     Eigen::Matrix3d pqw2eci() const;
 };
 
