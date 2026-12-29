@@ -42,14 +42,14 @@ static void testRejectsNanAngles() {
     constexpr double nan = std::numeric_limits<double>::quiet_NaN();
     const OE ok = testOrbit();
 
-    checkThrows<std::invalid_argument>(
-        "NaN inc", [&] { OE(ok.a, ok.ecc, nan, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
-    checkThrows<std::invalid_argument>(
-        "NaN arg", [&] { OE(ok.a, ok.ecc, ok.inc, nan, ok.raan, ok.trueAnomaly, ok.mu); });
-    checkThrows<std::invalid_argument>(
-        "NaN raan", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, nan, ok.trueAnomaly, ok.mu); });
-    checkThrows<std::invalid_argument>(
-        "NaN true anom", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, nan, ok.mu); });
+    checkThrows<std::invalid_argument>("NaN inc",
+                                       [&] { OE(ok.a, ok.ecc, nan, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>("NaN arg",
+                                       [&] { OE(ok.a, ok.ecc, ok.inc, nan, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>("NaN raan",
+                                       [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, nan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>("NaN true anom",
+                                       [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, nan, ok.mu); });
 }
 
 // The OE constructor must reject a size or shape that is not an ellipse. All the other inputs are valid.
@@ -57,19 +57,15 @@ static void testRejectsBadSize() {
     constexpr double infinity = std::numeric_limits<double>::infinity();
     const OE ok = testOrbit();
 
-    checkThrows<std::invalid_argument>("infinite a", [&] {
-        OE(infinity, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
-    });
-    checkThrows<std::invalid_argument>("negative a", [&] {
-        OE(-ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
-    });
-    checkThrows<std::invalid_argument>("negative ecc", [&] {
-        OE(ok.a, -0.1, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
-    });
+    checkThrows<std::invalid_argument>(
+        "infinite a", [&] { OE(infinity, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>(
+        "negative a", [&] { OE(-ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>(
+        "negative ecc", [&] { OE(ok.a, -0.1, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
     // exactly 1 is a parabola, the first value that is not allowed
-    checkThrows<std::invalid_argument>("parabolic ecc", [&] {
-        OE(ok.a, 1.0, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
-    });
+    checkThrows<std::invalid_argument>("parabolic ecc",
+                                       [&] { OE(ok.a, 1.0, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
 }
 
 // state2OE must reject orbits that are not elliptical, or that have undefined angles. The states are calculated before

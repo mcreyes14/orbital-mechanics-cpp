@@ -27,8 +27,11 @@ Eigen::Vector3d accelJ2(const Eigen::Vector3d& r, double mu, double Re, double J
     return Eigen::Vector3d(ax, ay, az);
 }
 
-Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v, const DragProperties& drag,
-                          const ExponentialAtmosphere& atmosphere, double omega) {
+Eigen::Vector3d accelDrag(const Eigen::Vector3d& r,
+                          const Eigen::Vector3d& v,
+                          const DragProperties& drag,
+                          const ExponentialAtmosphere& atmosphere,
+                          double omega) {
     // Velocity relative to the rotating atmosphere [km/s]
     const Eigen::Vector3d omegaVec(0.0, 0.0, omega);
     const Eigen::Vector3d vRel = v - omegaVec.cross(r);
@@ -50,4 +53,4 @@ Eigen::Matrix3d gradTwoBody(const Eigen::Vector3d& r, double mu) {
     return mu * (3.0 * r * r.transpose() / std::pow(rNorm, 5) - Eigen::Matrix3d::Identity() / (rNorm * rNorm * rNorm));
 }
 
-} // namespace orbit
+}  // namespace orbit

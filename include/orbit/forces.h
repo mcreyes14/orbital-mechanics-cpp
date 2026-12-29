@@ -6,16 +6,16 @@ namespace orbit {
 
 /** @brief Spacecraft properties for the cannonball (attitude-independent) drag model */
 struct DragProperties {
-    double dragCoeff;       ///< [-] drag coefficient, Cd
-    double projectedArea;   ///< [m^2] area facing the velocity direction
-    double mass;            ///< [kg] spacecraft mass
+    double dragCoeff;      ///< [-] drag coefficient, Cd
+    double projectedArea;  ///< [m^2] area facing the velocity direction
+    double mass;           ///< [kg] spacecraft mass
 };
 
 /** @brief Exponential atmosphere: rho(r) = refDensity * exp(-(r - refRadius) / scaleHeight) */
 struct ExponentialAtmosphere {
-    double refDensity;      ///< [kg/m^3] density at refRadius
-    double refRadius;       ///< [km] distance from the body's center where refDensity applies
-    double scaleHeight;     ///< [km] altitude increase that reduces density by a factor of e
+    double refDensity;   ///< [kg/m^3] density at refRadius
+    double refRadius;    ///< [km] distance from the body's center where refDensity applies
+    double scaleHeight;  ///< [km] altitude increase that reduces density by a factor of e
 };
 
 /**
@@ -62,8 +62,11 @@ Eigen::Vector3d accelJ2(const Eigen::Vector3d& r, double mu, double Re, double J
  * @param omega       [rad/s] rotation rate of the body and its atmosphere about +z
  * @return            [km/s^2] acceleration, in the same frame as r
  */
-Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v, const DragProperties& drag,
-                          const ExponentialAtmosphere& atmosphere, double omega);
+Eigen::Vector3d accelDrag(const Eigen::Vector3d& r,
+                          const Eigen::Vector3d& v,
+                          const DragProperties& drag,
+                          const ExponentialAtmosphere& atmosphere,
+                          double omega);
 
 /**
  * @brief Gradient of the two-body acceleration: da/dr = mu * (3 * r * r^T / |r|^5 - I / |r|^3).
@@ -76,4 +79,4 @@ Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v, co
  */
 Eigen::Matrix3d gradTwoBody(const Eigen::Vector3d& r, double mu);
 
-} // namespace orbit
+}  // namespace orbit

@@ -1,6 +1,6 @@
 // Header file for orbital elements
 // Angles in radians. a and mu in consistent units (e.g. km and km^3/s^2).
-#pragma once // include this header only once per .cpp file
+#pragma once  // include this header only once per .cpp file
 
 #include <Eigen/Dense>
 
@@ -13,7 +13,7 @@ namespace orbit {
  * ECI is an Earth-centered inertial frame with z along the north pole.
  */
 class OE {
-public:
+  public:
     double a;             ///< [km] semi-major axis, a > 0
     double ecc;           ///< [-] eccentricity, 0 <= ecc < 1
     double inc;           ///< [rad] inclination
@@ -107,7 +107,7 @@ public:
      */
     Eigen::Vector3d v_ECI() const;
 
-private:
+  private:
     Eigen::Vector3d r_PQW() const;
     Eigen::Vector3d v_PQW() const;
     Eigen::Matrix3d pqw2eci() const;
@@ -163,4 +163,4 @@ double solveKepler(double M, double ecc);
  */
 OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu);
 
-} // namespace orbit
+}  // namespace orbit

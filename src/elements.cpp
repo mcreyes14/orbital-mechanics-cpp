@@ -8,11 +8,11 @@
 
 namespace orbit {
 
-static constexpr double KEPLER_TOLERANCE = 1e-12;    // [rad] stop when the Newton correction to E is smaller
-static constexpr int KEPLER_MAX_ITERATIONS = 1000;   // [-] give up after this many Newton steps
-static constexpr double HIGH_ECCENTRICITY = 0.8;     // [-] above this, Newton starts from E = pi instead of E = M
-static constexpr double MIN_ECCENTRICITY = 1e-10;    // [-] below this, argPeriapsis is undefined
-static constexpr double MIN_SIN_INCLINATION = 1e-10; // [-] below this, raan is undefined
+static constexpr double KEPLER_TOLERANCE = 1e-12;     // [rad] stop when the Newton correction to E is smaller
+static constexpr int KEPLER_MAX_ITERATIONS = 1000;    // [-] give up after this many Newton steps
+static constexpr double HIGH_ECCENTRICITY = 0.8;      // [-] above this, Newton starts from E = pi instead of E = M
+static constexpr double MIN_ECCENTRICITY = 1e-10;     // [-] below this, argPeriapsis is undefined
+static constexpr double MIN_SIN_INCLINATION = 1e-10;  // [-] below this, raan is undefined
 
 OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_)
     : a(a_), ecc(ecc_), inc(inc_), argPeriapsis(argPeriapsis_), raan(raan_), trueAnomaly(trueAnomaly_), mu(mu_) {
@@ -150,11 +150,11 @@ OE OE::propagateKepler(double t) const {
 
 OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
     // vectors that define the orbit, all in ECI
-    const Eigen::Vector3d h = r.cross(v); // specific angular momentum
+    const Eigen::Vector3d h = r.cross(v);  // specific angular momentum
     const double hNorm = h.norm();
     const Eigen::Vector3d kUnit(0.0, 0.0, 1.0);
-    const Eigen::Vector3d node = kUnit.cross(h / hNorm); // toward the ascending node, length sin(inc)
-    const Eigen::Vector3d eccVec = 1.0 / mu * (v.cross(h) - mu * r / r.norm()); // toward periapsis, length ecc
+    const Eigen::Vector3d node = kUnit.cross(h / hNorm);  // toward the ascending node, length sin(inc)
+    const Eigen::Vector3d eccVec = 1.0 / mu * (v.cross(h) - mu * r / r.norm());  // toward periapsis, length ecc
     const double ecc = eccVec.norm();
 
     if (!std::isfinite(ecc) || ecc >= 1.0) {
@@ -168,11 +168,11 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
     }
 
     // size
-    const double p = hNorm * hNorm / mu; // semi-latus rectum
+    const double p = hNorm * hNorm / mu;  // semi-latus rectum
     const double a = p / (1.0 - ecc * ecc);
 
     // orientation
-    const double inc = std::atan2(std::hypot(h[0], h[1]), h[2]); // already 0 to pi
+    const double inc = std::atan2(std::hypot(h[0], h[1]), h[2]);  // already 0 to pi
     const double raan = wrapTo2Pi(std::atan2(h[0], -h[1]));
     const double argPeriapsis = wrapTo2Pi(std::atan2(eccVec.dot(h.cross(node)) / hNorm, eccVec.dot(node)));
 
@@ -182,4 +182,4 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
     return OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, mu);
 }
 
-} // namespace orbit
+}  // namespace orbit

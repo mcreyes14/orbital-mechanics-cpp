@@ -1,5 +1,5 @@
 // Helpers shared by the test programs. No test framework: each program returns 1 if any check fails.
-#pragma once // include this header only once per .cpp file
+#pragma once  // include this header only once per .cpp file
 
 #include <cmath>
 #include <exception>

@@ -1,6 +1,6 @@
 // Header file for numerical orbit propagation
 // All functions integrate with RKF7(8), with absolute and relative tolerances of 1e-12 (Boost.Odeint).
-#pragma once // include this header only once per .cpp file
+#pragma once  // include this header only once per .cpp file
 
 #include <vector>
 
@@ -73,4 +73,4 @@ Trajectory propagateRKF78Path(const State& s0, double mu, double Re, double J2, 
  */
 StateAndSTM propagateRKF78STM(const State& s0, double mu, double tEnd);
 
-} // namespace orbit
+}  // namespace orbit

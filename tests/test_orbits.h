@@ -1,5 +1,5 @@
 // Orbits and gravity model shared by the test programs
-#pragma once // include this header only once per .cpp file
+#pragma once  // include this header only once per .cpp file
 
 #include "orbit/constants.h"
 #include "orbit/elements.h"
@@ -13,12 +13,12 @@ inline constexpr orbit::GravityModel testGravity = orbit::earthTSB;
  * @return  elements in km and rad, with mu from testGravity
  */
 inline orbit::OE testOrbit() {
-    const double a = 7000.0;                             // [km]
-    const double ecc = 0.01;                             // [-]
-    const double inc = orbit::deg2rad(50.0);             // [rad]
-    const double argPeriapsis = orbit::deg2rad(30.0);    // [rad]
-    const double raan = orbit::deg2rad(40.0);            // [rad]
-    const double trueAnomaly = orbit::deg2rad(50.0);     // [rad]
+    const double a = 7000.0;                           // [km]
+    const double ecc = 0.01;                           // [-]
+    const double inc = orbit::deg2rad(50.0);           // [rad]
+    const double argPeriapsis = orbit::deg2rad(30.0);  // [rad]
+    const double raan = orbit::deg2rad(40.0);          // [rad]
+    const double trueAnomaly = orbit::deg2rad(50.0);   // [rad]
 
     return orbit::OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, testGravity.mu);
 }
@@ -31,12 +31,12 @@ inline orbit::OE testOrbit() {
  * @return  elements in km and rad, with mu from testGravity
  */
 inline orbit::OE testOrbit2() {
-    const double a = 7000.0;                             // [km]
-    const double ecc = 0.01;                             // [-]
-    const double inc = orbit::deg2rad(50.0);             // [rad]
-    const double argPeriapsis = orbit::deg2rad(200.0);   // [rad]
-    const double raan = orbit::deg2rad(300.0);           // [rad]
-    const double trueAnomaly = orbit::deg2rad(250.0);    // [rad]
+    const double a = 7000.0;                            // [km]
+    const double ecc = 0.01;                            // [-]
+    const double inc = orbit::deg2rad(50.0);            // [rad]
+    const double argPeriapsis = orbit::deg2rad(200.0);  // [rad]
+    const double raan = orbit::deg2rad(300.0);          // [rad]
+    const double trueAnomaly = orbit::deg2rad(250.0);   // [rad]
 
     return orbit::OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, testGravity.mu);
 }

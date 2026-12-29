@@ -48,4 +48,4 @@ double bodyGM(const std::string& body) {
     return gm;
 }
 
-} // namespace orbit
+}  // namespace orbit

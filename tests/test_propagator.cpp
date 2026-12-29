@@ -19,9 +19,9 @@ const double mu = testGravity.mu;
 const double Re = testGravity.Re;
 const double J2 = testGravity.J2;
 
-State testState(){
+State testState() {
     OE oe = testOrbit();
-    
+
     const Eigen::Vector3d r0 = oe.r_ECI();
     const Eigen::Vector3d v0 = oe.v_ECI();
 
@@ -30,13 +30,12 @@ State testState(){
     return s0;
 }
 
-void testTwoBody(){
+void testTwoBody() {
     const OE oe = testOrbit();
     State s0 = testState();
 
+    const State sEnd = propagateRKF78(s0, mu, Re, 0.0, tEnd);
 
-    const State sEnd = propagateRKF78(s0,mu,Re,0.0,tEnd);
-    
     const OE oeEnd = oe.propagateKepler(tEnd);
 
     const Eigen::Vector3d rNum = sEnd.head<3>();
@@ -44,17 +43,17 @@ void testTwoBody(){
 
     const Eigen::Vector3d vNum = sEnd.tail<3>();
     const Eigen::Vector3d vKep = oeEnd.v_ECI();
-    
+
     // Check results
-    const double error_r = (rNum-rKep).norm();
-    const double error_v = (vNum-vKep).norm();
-    // measured 2.4e-6 km and 2.7e-9 km/s over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
+    const double error_r = (rNum - rKep).norm();
+    const double error_v = (vNum - vKep).norm();
+    // measured 2.4e-6 km and 2.7e-9 km/s over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the
+    // measured value.
     const double tol_r = 2.5e-5;
     const double tol_v = 2.7e-8;
 
     check("r error", error_r, tol_r);
     check("v error", error_v, tol_v);
-
 }
 
 // Same as testTwoBody, but going backward in time from the same initial state
@@ -70,56 +69,51 @@ static void testBackwardTwoBody() {
     check("backward v error", vErr, 2.7e-8);
 }
 
-double energyJ2(const State& s){
+double energyJ2(const State& s) {
     double r = s.head<3>().norm();
     double v = s.tail<3>().norm();
     double z = s(2);
 
-    double E = v*v/2.0 - mu/r + mu*J2*Re*Re/(2.0*r*r*r) * (3.0*z*z/(r*r) - 1.0);
-
+    double E = v * v / 2.0 - mu / r + mu * J2 * Re * Re / (2.0 * r * r * r) * (3.0 * z * z / (r * r) - 1.0);
 
     return E;
 }
 
-void testHz(){
-
+void testHz() {
     State s0 = testState();
 
     const Eigen::Vector3d h0 = s0.head<3>().cross(s0.tail<3>());
 
-    const State sEnd = propagateRKF78(s0, mu, Re, J2,tEnd);
-    
+    const State sEnd = propagateRKF78(s0, mu, Re, J2, tEnd);
+
     const Eigen::Vector3d rNum = sEnd.head<3>();
     const Eigen::Vector3d vNum = sEnd.tail<3>();
 
     const Eigen::Vector3d h1 = rNum.cross(vNum);
 
-    const double rel_error_h = std::abs(h1.z()-h0.z())/std::abs(h0.z());
+    const double rel_error_h = std::abs(h1.z() - h0.z()) / std::abs(h0.z());
     // Check results
     // measured 1.9e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
     const double tol_h = 1.9e-11;
 
     check("J2, h error", rel_error_h, tol_h);
-
 }
 
-void testEnergy(){
-
+void testEnergy() {
     State s0 = testState();
 
     const double E0 = energyJ2(s0);
 
-    const State sEnd = propagateRKF78(s0, mu, Re, J2,tEnd);
-    
+    const State sEnd = propagateRKF78(s0, mu, Re, J2, tEnd);
+
     const double Eend = energyJ2(sEnd);
 
-    const double rel_error_energy = std::abs(Eend-E0)/std::abs(E0);
+    const double rel_error_energy = std::abs(Eend - E0) / std::abs(E0);
     // Check results
     // measured 3.8e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
     const double tol_E = 3.8e-11;
 
     check("J2, energy error", rel_error_energy, tol_E);
-
 }
 
 // Going forward and then backward with J2 must return to the initial state. This checks the integration, not the J2
@@ -148,8 +142,8 @@ static void checkPath(const std::string& name, double tEndPath) {
 
     const OE oe = testOrbit();
     const double signedDt = std::copysign(dt, tEndPath);  // [s] negative when going backward
-    double maxErr = 0.0;      // [km]
-    double maxTimeErr = 0.0;  // [s]
+    double maxErr = 0.0;                                  // [km]
+    double maxTimeErr = 0.0;                              // [s]
     for (std::size_t i = 0; i < path.t.size(); i++) {
         const double tExpected = i * signedDt;  // [s] the first point is at t = 0
         maxTimeErr = std::max(maxTimeErr, std::abs(path.t[i] - tExpected));
@@ -244,8 +238,7 @@ static void testRejectsBadTimes() {
     checkThrows<std::invalid_argument>("path, negative dt", [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, -dt); });
 }
 
-int main(){
-
+int main() {
     testTwoBody();
     testBackwardTwoBody();
     testHz();
@@ -254,8 +247,6 @@ int main(){
     testPath();
     testSTM();
     testRejectsBadTimes();
-    
+
     return failures > 0 ? 1 : 0;
 }
-
-
