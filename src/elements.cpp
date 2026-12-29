@@ -81,6 +81,7 @@ Eigen::Vector3d OE::v_PQW() const {
 // It rotates the coordinate frame by theta, not the vector.
 static Eigen::Matrix3d DCM(int n, double theta) {
     Eigen::Matrix3d R;
+    // clang-format off: keep matrix as 3 rows
     if (n == 1) {
         R << 1, 0, 0,
              0, std::cos(theta), std::sin(theta),
@@ -96,6 +97,7 @@ static Eigen::Matrix3d DCM(int n, double theta) {
     } else {
         throw std::invalid_argument("DCM: axis must be 1, 2 or 3");
     }
+    // clang-format on
 
     return R;
 }
