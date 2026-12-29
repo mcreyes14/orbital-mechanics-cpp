@@ -1,36 +1,21 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <limits>
-#include <numbers>
 #include <string>
 
 #include <Eigen/Dense>
 
+#include "check.h"
 #include "orbit/constants.h"
 #include "orbit/elements.h"
 #include "orbit/propagator.h"
 
 using namespace orbit;
-int failures = 0;
 const double tEnd = 86400.0;
 const double mu = earthTSB.mu;
 const double Re = earthTSB.Re;
 const double J2 = earthTSB.J2;
-
-void check(const std::string& name, double err, double tol ){
-    if (std::abs(err) <= tol){
-        std::cout << name << ": PASS, with err: " << err << std::endl;
-    } else {
-        std::cout << name << ": FAIL, with err: " << err << std::endl;
-        failures += 1;
-    }
-}
-
-double angleDiff(double a, double b){
-    return std::abs(std::remainder(a-b,2*std::numbers::pi));
-}
 
 OE testOrbit(){
     const double a = 7000;
@@ -173,7 +158,8 @@ void testRoundTrip(){
 void testPath(){
     const double dt = 60.0;
     const Trajectory path = propagateRKF78Path(testState(), mu, Re, 0, tEnd,dt);
-    check("path points", path.t.size() - 1441.0, 0.0);
+    const double expectedPoints = tEnd / dt + 1.0;  // [-] + 1 for the point at t = 0; tEnd is a multiple of dt
+    check("path points", path.t.size() - expectedPoints, 0.0);
 
     const OE oe = testOrbit();
     double maxErr = 0.0;
@@ -193,7 +179,7 @@ void testPath(){
     // 1e-9 s at about 7.5 km/s is 7.5e-9 km, far below the position tolerance of 4e-7 km
     check("max time error", maxTimeErr, 1e-9);
 
-    // measured 4.0e-8 km, the largest over 1441 points; tol is about 10x that
+    // measured 4.6e-8 km, the largest over all the points; tol is about 10x that
     check("max position error",maxErr,4e-7);
 }
 
