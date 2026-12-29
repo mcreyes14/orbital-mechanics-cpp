@@ -144,6 +144,4 @@ RAAN change: -0.0804775 rad
 
 ## Planned
 
-- Drag in the numerical propagator
-- J2 and drag in the STM
 - Orbit determination, in a separate project that uses this library
