@@ -55,13 +55,13 @@ ar rcs lib/libcspice.a obj/*.o
 
 ### Library locations
 
-On Windows, give the location of Eigen in every `make` command:
+The Makefile finds the libraries if you install them as above. If yours are somewhere else, give their location:
 
 ```bash
-make test EIGEN_DIR=C:/msys64/ucrt64/include/eigen3
+make test EIGEN_DIR=/path/to/eigen3 SPICE_DIR=/path/to/cspice
 ```
 
-If CSPICE is not in your user folder, add `SPICE_DIR=/path/to/cspice`. On macOS, the Makefile finds the Homebrew libraries by itself.
+`SPICE_DIR` is only used on Windows.
 
 ## Build and run
 
