@@ -2,6 +2,7 @@
 #pragma once // include this header only once per .cpp file
 
 #include <cmath>
+#include <exception>
 #include <iostream>
 #include <numbers>
 #include <string>
@@ -23,6 +24,30 @@ inline void check(const std::string& name, double err, double tol) {
         std::cout << name << ": PASS, with err: " << err << std::endl;
     } else {
         std::cout << name << ": FAIL, with err: " << err << std::endl;
+        failures += 1;
+    }
+}
+
+/**
+ * @brief Prints PASS if run() throws ExpectedError. Otherwise prints FAIL and adds 1 to failures.
+ *
+ * It fails if run() throws nothing, or throws a different type of error.
+ * Example: checkThrows<std::invalid_argument>("name", [] { codeThatShouldThrow(); });
+ *
+ * @tparam ExpectedError  type of error that run() must throw, such as std::invalid_argument
+ * @param name  text that identifies the check in the output
+ * @param run   function with no inputs that runs the code to test, usually a lambda
+ */
+template <typename ExpectedError, typename Function>
+void checkThrows(const std::string& name, const Function& run) {
+    try {
+        run();
+        std::cout << name << ": FAIL, nothing was thrown" << std::endl;
+        failures += 1;
+    } catch (const ExpectedError& error) {
+        std::cout << name << ": PASS, threw: " << error.what() << std::endl;
+    } catch (const std::exception& error) {
+        std::cout << name << ": FAIL, threw a different type of error: " << error.what() << std::endl;
         failures += 1;
     }
 }

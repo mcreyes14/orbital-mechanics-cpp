@@ -1,6 +1,7 @@
-// Tests of the orbital elements: elements to position and velocity, and back
+// Tests of the orbital elements: round trip through position and velocity, and rejection of invalid inputs
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include <string>
 
 #include "check.h"
@@ -34,8 +35,24 @@ static void testRoundTrip() {
     checkRoundTrip("orbit 2", testOrbit2());
 }
 
+// The OE constructor must reject a NaN in any of the four angles. All the other inputs are valid.
+static void testRejectsNanAngles() {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    const OE ok = testOrbit();
+
+    checkThrows<std::invalid_argument>(
+        "NaN inc", [&] { OE(ok.a, ok.ecc, nan, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>(
+        "NaN arg", [&] { OE(ok.a, ok.ecc, ok.inc, nan, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>(
+        "NaN raan", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, nan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>(
+        "NaN true anom", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, nan, ok.mu); });
+}
+
 int main() {
     testRoundTrip();
+    testRejectsNanAngles();
 
     return failures > 0 ? 1 : 0;
 }
