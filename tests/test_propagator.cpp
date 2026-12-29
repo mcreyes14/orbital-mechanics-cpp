@@ -56,6 +56,19 @@ void testTwoBody(){
 
 }
 
+// Same as testTwoBody, but going backward in time from the same initial state
+static void testBackwardTwoBody() {
+    const State sEnd = propagateRKF78(testState(), mu, Re, 0.0, -tEnd);
+    const OE oeEnd = testOrbit().propagateKepler(-tEnd);
+
+    const double rErr = (sEnd.head<3>() - oeEnd.r_ECI()).norm();  // [km]
+    const double vErr = (sEnd.tail<3>() - oeEnd.v_ECI()).norm();  // [km/s]
+
+    // measured 2.4e-6 km and 2.6e-9 km/s over 1 day backward; same tolerances as testTwoBody, about 10x that
+    check("backward r error", rErr, 2.5e-5);
+    check("backward v error", vErr, 2.7e-8);
+}
+
 double energyJ2(const State& s){
     double r = s.head<3>().norm();
     double v = s.tail<3>().norm();
@@ -108,6 +121,21 @@ void testEnergy(){
 
 }
 
+// Going forward and then backward with J2 must return to the initial state. This checks the integration, not the J2
+// formula: a wrong formula would also return to the start. testEnergy checks the formula.
+static void testForwardBackwardJ2() {
+    const State s0 = testState();
+    const State sEnd = propagateRKF78(s0, mu, Re, J2, tEnd);
+    const State sBack = propagateRKF78(sEnd, mu, Re, J2, -tEnd);
+
+    const double rErr = (sBack.head<3>() - s0.head<3>()).norm();  // [km]
+    const double vErr = (sBack.tail<3>() - s0.tail<3>()).norm();  // [km/s]
+
+    // measured 3.8e-6 km and 4.1e-9 km/s over 1 day each way with integrator tol 1e-12; tol is about 10x that
+    check("J2 round trip r error", rErr, 3.8e-5);
+    check("J2 round trip v error", vErr, 4.1e-8);
+}
+
 void testPath(){
     const double dt = 60.0;
     const Trajectory path = propagateRKF78Path(testState(), mu, Re, 0, tEnd,dt);
@@ -136,6 +164,50 @@ void testPath(){
     check("max position error",maxErr,4e-7);
 }
 
+// STM from 0 to t by central differences: column j = (sPlus - sMinus) / (2 * step), where sPlus and sMinus are the
+// states at t after adding and subtracting a small step in component j of s0. Two-body only, like propagateRKF78STM.
+static Matrix6 finiteDifferenceSTM(const State& s0, double t) {
+    // The error falls with step^2 until rounding error takes over, at steps about 10 times smaller than these
+    constexpr double positionStep = 0.1;   // [km]
+    constexpr double velocityStep = 1e-4;  // [km/s]
+
+    Matrix6 Phi;
+    for (int j = 0; j < 6; j++) {
+        const double step = (j < 3) ? positionStep : velocityStep;
+
+        State s0Plus = s0;
+        State s0Minus = s0;
+        s0Plus(j) += step;
+        s0Minus(j) -= step;
+
+        const State sPlus = propagateRKF78(s0Plus, mu, Re, 0.0, t);
+        const State sMinus = propagateRKF78(s0Minus, mu, Re, 0.0, t);
+        Phi.col(j) = (sPlus - sMinus) / (2.0 * step);
+    }
+    return Phi;
+}
+
+// Size of the difference between two matrices, relative to the size of the reference
+static double relativeError(const Eigen::Matrix3d& value, const Eigen::Matrix3d& reference) {
+    return (value - reference).norm() / reference.norm();
+}
+
+// The STM must match finite differences. Each 3x3 block is compared separately, because their units are different.
+static void testSTM() {
+    const double t = 10000.0;  // [s] about 1.7 orbits
+    const State s0 = testState();
+
+    const Matrix6 Phi = propagateRKF78STM(s0, mu, t).Phi;
+    const Matrix6 PhiFD = finiteDifferenceSTM(s0, t);
+
+    // measured 2.0e-8 to 3.4e-8, mostly the step^2 error of the finite differences; tol is 10x the largest
+    const double tol = 3.4e-7;  // [-]
+    check("STM dr/dr0", relativeError(Phi.topLeftCorner<3, 3>(), PhiFD.topLeftCorner<3, 3>()), tol);
+    check("STM dr/dv0", relativeError(Phi.topRightCorner<3, 3>(), PhiFD.topRightCorner<3, 3>()), tol);
+    check("STM dv/dr0", relativeError(Phi.bottomLeftCorner<3, 3>(), PhiFD.bottomLeftCorner<3, 3>()), tol);
+    check("STM dv/dv0", relativeError(Phi.bottomRightCorner<3, 3>(), PhiFD.bottomRightCorner<3, 3>()), tol);
+}
+
 // The propagation functions must reject a tEnd that is not finite, and a dt that is not positive and finite.
 // All the other inputs are valid.
 static void testRejectsBadTimes() {
@@ -159,9 +231,12 @@ static void testRejectsBadTimes() {
 int main(){
 
     testTwoBody();
+    testBackwardTwoBody();
     testHz();
     testEnergy();
+    testForwardBackwardJ2();
     testPath();
+    testSTM();
     testRejectsBadTimes();
     
     return failures > 0 ? 1 : 0;
