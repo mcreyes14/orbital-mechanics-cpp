@@ -8,9 +8,8 @@
 
 namespace orbit {
 
-using State = Eigen::Matrix<double, 6, 1>;      ///< [km, km/s] position then velocity, s = [r; v]
-using StateSTM = Eigen::Matrix<double, 42, 1>;  ///< State, then the 36 elements of Phi, column by column
-using Matrix6 = Eigen::Matrix<double, 6, 6>;    ///< 6x6 matrix, such as the state transition matrix
+using State = Eigen::Matrix<double, 6, 1>;    ///< [km, km/s] position then velocity, s = [r; v]
+using Matrix6 = Eigen::Matrix<double, 6, 6>;  ///< 6x6 matrix, such as the state transition matrix
 
 /** @brief States sampled along an orbit: s[i] is the state at time t[i] */
 struct Trajectory {
@@ -30,15 +29,14 @@ struct StateAndSTM {
  * Use J2 = 0 for two-body motion only.
  * Source: Fehlberg, NASA TR R-287, 1968 (RKF7(8) method). See forces.h for the accelerations.
  *
- * @param s0         [km, km/s] state at t = 0, in an inertial frame with z along the body's north pole
- * @param mu         [km^3/s^2] gravitational parameter, from the same gravity model as Re and J2
- * @param Re         [km] reference radius of the gravity model
- * @param J2         [-] unnormalized J2 zonal harmonic
- * @param tEnd       [s] time to propagate, tEnd >= 0 (backward propagation does not work yet)
- * @param printPath  true to print the time and position at each integration step
- * @return           [km, km/s] state at tEnd, in the same frame as s0
+ * @param s0    [km, km/s] state at t = 0, in an inertial frame with z along the body's north pole
+ * @param mu    [km^3/s^2] gravitational parameter, from the same gravity model as Re and J2
+ * @param Re    [km] reference radius of the gravity model
+ * @param J2    [-] unnormalized J2 zonal harmonic
+ * @param tEnd  [s] time to propagate, tEnd >= 0 (backward propagation does not work yet)
+ * @return      [km, km/s] state at tEnd, in the same frame as s0
  */
-State propagateRKF78(const State& s0, double mu, double Re, double J2, double tEnd, bool printPath = false);
+State propagateRKF78(const State& s0, double mu, double Re, double J2, double tEnd);
 
 /**
  * @brief Same propagation as propagateRKF78, but saves the state every dt seconds, starting at t = 0.
