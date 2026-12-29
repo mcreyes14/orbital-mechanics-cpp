@@ -168,3 +168,7 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 ## Planned
 
 - Orbit determination, in a separate project that uses this library
+
+## License
+
+The code is under the MIT License, see [LICENSE](LICENSE). It does not cover the SPICE kernels in `data/kernels/`, which come from NAIF and are included unmodified under [NAIF's rules](https://naif.jpl.nasa.gov/naif/rules.html).
