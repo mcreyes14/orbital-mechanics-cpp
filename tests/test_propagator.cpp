@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <string>
 
 #include <Eigen/Dense>
 
@@ -136,17 +137,21 @@ static void testForwardBackwardJ2() {
     check("J2 round trip v error", vErr, 4.1e-8);
 }
 
-void testPath(){
-    const double dt = 60.0;
-    const Trajectory path = propagateRKF78Path(testState(), mu, Re, 0, tEnd,dt);
-    const double expectedPoints = tEnd / dt + 1.0;  // [-] + 1 for the point at t = 0; tEnd is a multiple of dt
-    check("path points", path.t.size() - expectedPoints, 0.0);
+// Compares every point of a two-body path with Kepler, and checks the number of points and their times.
+// tEndPath must be a multiple of dt, and is negative to go backward.
+static void checkPath(const std::string& name, double tEndPath) {
+    const double dt = 60.0;  // [s]
+    const Trajectory path = propagateRKF78Path(testState(), mu, Re, 0.0, tEndPath, dt);
+
+    const double expectedPoints = std::abs(tEndPath) / dt + 1.0;  // [-] + 1 for the point at t = 0
+    check(name + " points", path.t.size() - expectedPoints, 0.0);
 
     const OE oe = testOrbit();
-    double maxErr = 0.0;
-    double maxTimeErr = 0.0;
-    for (std::size_t i = 0; i < path.t.size(); i++){
-        const double tExpected = i * dt;  // [s] the first point is at t = 0
+    const double signedDt = std::copysign(dt, tEndPath);  // [s] negative when going backward
+    double maxErr = 0.0;      // [km]
+    double maxTimeErr = 0.0;  // [s]
+    for (std::size_t i = 0; i < path.t.size(); i++) {
+        const double tExpected = i * signedDt;  // [s] the first point is at t = 0
         maxTimeErr = std::max(maxTimeErr, std::abs(path.t[i] - tExpected));
 
         const Eigen::Vector3d rKep = oe.propagateKepler(path.t[i]).r_ECI();
@@ -158,10 +163,15 @@ void testPath(){
         maxErr = std::max(maxErr, err);
     }
     // 1e-9 s at about 7.5 km/s is 7.5e-9 km, far below the position tolerance of 4e-7 km
-    check("max time error", maxTimeErr, 1e-9);
+    check(name + " max time error", maxTimeErr, 1e-9);
 
-    // measured 4.6e-8 km, the largest over all the points; tol is about 10x that
-    check("max position error",maxErr,4e-7);
+    // measured 4.6e-8 km forward and 5.4e-8 km backward, the largest over all the points; tol is about 7x to 9x that
+    check(name + " max position error", maxErr, 4e-7);
+}
+
+static void testPath() {
+    checkPath("path", tEnd);
+    checkPath("backward path", -tEnd);
 }
 
 // STM from 0 to t by central differences: column j = (sPlus - sMinus) / (2 * step), where sPlus and sMinus are the
@@ -192,20 +202,26 @@ static double relativeError(const Eigen::Matrix3d& value, const Eigen::Matrix3d&
     return (value - reference).norm() / reference.norm();
 }
 
-// The STM must match finite differences. Each 3x3 block is compared separately, because their units are different.
-static void testSTM() {
-    const double t = 10000.0;  // [s] about 1.7 orbits
+// Compares the STM from 0 to t with finite differences. Each 3x3 block is compared separately, because their units are
+// different.
+static void checkSTM(const std::string& name, double t) {
     const State s0 = testState();
-
     const Matrix6 Phi = propagateRKF78STM(s0, mu, t).Phi;
     const Matrix6 PhiFD = finiteDifferenceSTM(s0, t);
 
-    // measured 2.0e-8 to 3.4e-8, mostly the step^2 error of the finite differences; tol is 10x the largest
+    // measured 1.9e-8 to 3.4e-8 forward and backward, mostly the step^2 error of the finite differences; tol is 10x
+    // the largest
     const double tol = 3.4e-7;  // [-]
-    check("STM dr/dr0", relativeError(Phi.topLeftCorner<3, 3>(), PhiFD.topLeftCorner<3, 3>()), tol);
-    check("STM dr/dv0", relativeError(Phi.topRightCorner<3, 3>(), PhiFD.topRightCorner<3, 3>()), tol);
-    check("STM dv/dr0", relativeError(Phi.bottomLeftCorner<3, 3>(), PhiFD.bottomLeftCorner<3, 3>()), tol);
-    check("STM dv/dv0", relativeError(Phi.bottomRightCorner<3, 3>(), PhiFD.bottomRightCorner<3, 3>()), tol);
+    check(name + " dr/dr0", relativeError(Phi.topLeftCorner<3, 3>(), PhiFD.topLeftCorner<3, 3>()), tol);
+    check(name + " dr/dv0", relativeError(Phi.topRightCorner<3, 3>(), PhiFD.topRightCorner<3, 3>()), tol);
+    check(name + " dv/dr0", relativeError(Phi.bottomLeftCorner<3, 3>(), PhiFD.bottomLeftCorner<3, 3>()), tol);
+    check(name + " dv/dv0", relativeError(Phi.bottomRightCorner<3, 3>(), PhiFD.bottomRightCorner<3, 3>()), tol);
+}
+
+static void testSTM() {
+    const double t = 10000.0;  // [s] about 1.7 orbits
+    checkSTM("STM", t);
+    checkSTM("backward STM", -t);
 }
 
 // The propagation functions must reject a tEnd that is not finite, and a dt that is not positive and finite.
