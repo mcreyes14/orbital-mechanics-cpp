@@ -114,6 +114,14 @@ It prints:
 RAAN change: -0.0804775 rad
 ```
 
+## Effect of J2
+
+Change in the elements of the example orbit over one day with J2, from `make csv` and `matlab/plot_elements.m`:
+
+<img src="docs/img/elements.png" width="600" alt="Change in a, e, i, argument of periapsis and RAAN over one day with J2">
+
+`a`, `ecc` and `inc` only oscillate. The argument of periapsis oscillates and slowly drifts forward, and the ascending node moves steadily west. The node moves -4.611 deg in one day, and the first-order J2 formula gives -4.626 deg. The formula expects mean elements but gets the instantaneous ones, so a small difference is normal.
+
 ## Verification
 
 `make test` compares the library with independent answers and with quantities that must stay constant. Except where noted, the test orbit has `a` = 7000 km, `ecc` = 0.01 and an inclination of 50 deg, and is propagated for one day (about 15 orbits).
