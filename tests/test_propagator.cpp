@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
+#include <stdexcept>
 
 #include <Eigen/Dense>
 
@@ -134,12 +136,33 @@ void testPath(){
     check("max position error",maxErr,4e-7);
 }
 
+// The propagation functions must reject a tEnd that is not finite, and a dt that is not positive and finite.
+// All the other inputs are valid.
+static void testRejectsBadTimes() {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+    const double dt = 60.0;  // [s]
+    const State s0 = testState();
+
+    checkThrows<std::invalid_argument>("NaN tEnd", [&] { propagateRKF78(s0, mu, Re, J2, nan); });
+    checkThrows<std::invalid_argument>("infinite tEnd", [&] { propagateRKF78(s0, mu, Re, J2, infinity); });
+    checkThrows<std::invalid_argument>("STM, NaN tEnd", [&] { propagateRKF78STM(s0, mu, nan); });
+    checkThrows<std::invalid_argument>("path, NaN tEnd", [&] { propagateRKF78Path(s0, mu, Re, J2, nan, dt); });
+
+    checkThrows<std::invalid_argument>("path, NaN dt", [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, nan); });
+    checkThrows<std::invalid_argument>("path, infinite dt",
+                                       [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, infinity); });
+    checkThrows<std::invalid_argument>("path, zero dt", [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, 0.0); });
+    checkThrows<std::invalid_argument>("path, negative dt", [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, -dt); });
+}
+
 int main(){
 
     testTwoBody();
     testHz();
     testEnergy();
     testPath();
+    testRejectsBadTimes();
     
     return failures > 0 ? 1 : 0;
 }
