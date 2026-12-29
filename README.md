@@ -114,6 +114,21 @@ It prints:
 RAAN change: -0.0804775 rad
 ```
 
+## Verification
+
+`make test` compares the library with independent answers and with quantities that must stay constant. Except where noted, the test orbit has `a` = 7000 km, `ecc` = 0.01 and an inclination of 50 deg, and is propagated for one day (about 15 orbits).
+
+| What is tested | Compared with | Error | Tolerance |
+|---|---|---|---|
+| Two-body position, forward and backward | Kepler's equation | 2.4e-6 km | 2.5e-5 km |
+| Two-body velocity, forward and backward | Kepler's equation | 2.7e-9 km/s | 2.7e-8 km/s |
+| Energy with J2 | Its initial value, because J2 conserves it | 3.8e-12 [-] | 3.8e-11 [-] |
+| Angular momentum with J2, z component | Its initial value, because J2 conserves it | 1.9e-12 [-] | 1.9e-11 [-] |
+| Two-body STM over 10,000 s, forward and backward | Central finite differences | 3.4e-8 [-] | 3.4e-7 [-] |
+| GM of Earth and the Moon, from the SPICE kernel | [JPL's published DE440 values](https://ssd.jpl.nasa.gov/astro_par.html) | 4.6e-7 km^3/s^2 | 5e-7 km^3/s^2 |
+
+Errors marked [-] are relative. Each error is the largest one measured, and can change slightly with the compiler. The propagation and STM tolerances are about 10 times the measured error, so a test fails if the accuracy gets clearly worse. The GM tolerance is half of the last digit that JPL publishes.
+
 ## Units and limits
 
 - Angles are in radians. Use `deg2rad` to convert from degrees.
