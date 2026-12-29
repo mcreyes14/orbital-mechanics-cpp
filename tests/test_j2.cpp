@@ -10,9 +10,9 @@ using namespace std;
 using namespace orbit;
 int failures = 0;
 const double tEnd = 86400.0;
-const double mu = earth::mu;
-const double Re = earth::Re;
-const double J2 = earth::J2;
+const double mu = earthTSB.mu;
+const double Re = earthTSB.Re;
+const double J2 = earthTSB.J2;
 
 void check(const string& name, double err, double tol ){
     if (abs(err) <= tol){
@@ -31,11 +31,11 @@ OE testOrbit(){
     const double a = 7000;
     const double ecc = 0.01;
     const double inc = deg2rad(50);
-    const double arg_per = deg2rad(30);
-    const double lonAN = deg2rad(40);
-    const double trueAnom = deg2rad(50);
+    const double argPeriapsis = deg2rad(30);
+    const double raan= deg2rad(40);
+    const double trueAnomaly = deg2rad(50);
 
-    OE oe = {a, ecc, inc, arg_per, lonAN, trueAnom, mu};  
+    OE oe = {a, ecc, inc, argPeriapsis, raan, trueAnomaly, mu};  
     return oe; 
 }
 
@@ -43,11 +43,11 @@ OE testOrbit2(){
     const double a = 7000;
     const double ecc = 0.01;
     const double inc = deg2rad(50);
-    const double arg_per = deg2rad(200);
-    const double lonAN = deg2rad(300);
-    const double trueAnom = deg2rad(250);
+    const double argPeriapsis = deg2rad(200);
+    const double raan = deg2rad(300);
+    const double trueAnomaly = deg2rad(250);
 
-    OE oe = {a, ecc, inc, arg_per, lonAN, trueAnom, mu};  
+    OE oe = {a, ecc, inc, argPeriapsis, raan, trueAnomaly, mu};  
     return oe; 
 }
 
@@ -147,9 +147,9 @@ void checkRoundTrip(const string& name, const OE& oe){
     check(name + " a", abs(back.a - oe.a)/oe.a, 1.1e-14);
     check(name + " e", abs(back.ecc - oe.ecc)/oe.ecc, 6.76542e-14);
     check(name + " i", angleDiff(back.inc,oe.inc), 1.4766e-13);
-    check(name + " arg", angleDiff(back.arg_per,oe.arg_per), 1.4766e-13);
-    check(name + " lonAn", angleDiff(back.lonAN,oe.lonAN), 1.11022e-14);
-    check(name + " true anom", angleDiff(back.trueAnom,oe.trueAnom), 8.65974e-14);
+    check(name + " arg", angleDiff(back.argPeriapsis,oe.argPeriapsis), 1.4766e-13);
+    check(name + " raan", angleDiff(back.raan,oe.raan), 1.11022e-14);
+    check(name + " true anom", angleDiff(back.trueAnomaly,oe.trueAnomaly), 8.65974e-14);
 
 }
 
@@ -167,7 +167,12 @@ void testPath(){
     double maxErr = 0.0;
     for (size_t i = 0; i < path.t.size(); i++){
         const Eigen::Vector3d rKep = oe.propagateKepler(path.t[i]).r_ECI();
-        maxErr = max(maxErr, abs((path.s[i].head<3>()-rKep).norm()));
+        const double err = (path.s[i].head<3>() - rKep).norm();
+        if (!std::isfinite(err)) {
+            maxErr = err;  // keep the NaN or infinity, so check() fails
+            break;
+        }
+        maxErr = std::max(maxErr, err);
     }
     // measured 4.0e-8 km, the largest over 1441 points; tol is about 10x that
     check("max position error",maxErr,4e-7);
