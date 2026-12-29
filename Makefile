@@ -1,8 +1,8 @@
 # Platform differences live here, and nowhere else
 ifeq ($(OS),Windows_NT)
-    # MSYS2: g++ finds Boost by itself (ucrt64/include)
+    # MSYS2 (pacman -S mingw-w64-ucrt-x86_64-eigen3): g++ finds Boost by itself (ucrt64/include), but not Eigen
     EXE       := .exe
-    EIGEN_DIR ?= C:/msys64/mingw64/include
+    EIGEN_DIR ?= C:/msys64/ucrt64/include/eigen3
     SPICE_DIR ?= $(subst \,/,$(USERPROFILE))/cspice
     INCLUDES  := -isystem $(EIGEN_DIR) -isystem $(SPICE_DIR)/include
     LDFLAGS   := -L$(SPICE_DIR)/lib
