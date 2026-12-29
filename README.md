@@ -67,15 +67,16 @@ make test EIGEN_DIR=/path/to/eigen3 SPICE_DIR=/path/to/cspice
 
 | Command | What it does |
 |---|---|
+| `make run` | Builds and runs the example program below |
 | `make test` | Builds the library and runs the tests. It fails if any check fails. |
 | `make csv` | Propagates an orbit for one day with J2 and writes its elements to `build/elements.csv` |
 | `make clean` | Deletes `build/`, which holds all the build output |
 
 To plot the elements, run `make csv` and then `matlab/plot_elements.m` in MATLAB. It saves the plot to `build/elements.png`.
 
-`make run`, and `make` alone, build `apps/example.cpp`. It is being rewritten and does not build at the moment.
-
 ## Example
+
+`apps/example.cpp` propagates an orbit for one day with J2 and measures how much its ascending node moved:
 
 ```cpp
 #include <iostream>
@@ -89,7 +90,7 @@ To plot the elements, run `make csv` and then `matlab/plot_elements.m` in MATLAB
 using namespace orbit;
 
 int main() {
-    const GravityModel& earth = earthEGM96;
+    const GravityModel& earth = earthEGM96;  // mu, Re and J2 from one model
 
     // a [km], ecc, inc, argPeriapsis, raan, trueAnomaly, mu [km^3/s^2]. Angles in radians.
     const OE oe(7000.0, 0.01, deg2rad(50.0), deg2rad(30.0), deg2rad(40.0), deg2rad(50.0), earth.mu);
@@ -97,13 +98,20 @@ int main() {
     State s0;  // [km, km/s] position then velocity, in ECI
     s0 << oe.r_ECI(), oe.v_ECI();
 
-    // One day with two-body gravity and J2
-    const State sEnd = propagateRKF78(s0, earth.mu, earth.Re, earth.J2, 86400.0);
+    // Propagate with two-body gravity and J2
+    const double tEnd = 86400.0;  // [s] one day
+    const State sEnd = propagateRKF78(s0, earth.mu, earth.Re, earth.J2, tEnd);
 
     // Back to orbital elements
     const OE oeEnd = state2OE(sEnd.head<3>(), sEnd.tail<3>(), earth.mu);
     std::cout << "RAAN change: " << oeEnd.raan - oe.raan << " rad\n";
 }
+```
+
+It prints:
+
+```
+RAAN change: -0.0804775 rad
 ```
 
 ## Units and limits
@@ -128,7 +136,7 @@ int main() {
 | `include/orbit/propagator.h` | `propagateRKF78`, `propagateRKF78Path`, `propagateRKF78STM` |
 | `src/` | Library code for the headers above, except `constants.h` |
 | `apps/elements_csv.cpp` | Writes the elements of an orbit with J2 to a CSV file |
-| `apps/example.cpp` | Example program, being rewritten |
+| `apps/example.cpp` | Example program |
 | `tests/` | Test programs |
 | `matlab/plot_elements.m` | Plots the CSV file |
 | `data/kernels/` | SPICE kernels from NAIF, unmodified |
