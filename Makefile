@@ -23,10 +23,13 @@ OBJ      := $(SRC:src/%.cpp=build/%.o)
 # Example program: apps/example.cpp + the library
 EXEC     := build/example$(EXE)
 APP_OBJ  := build/apps/example.o
-TEST_EXEC:= build/test_j2$(EXE)
-TEST_OBJ := build/tests/test_j2.o
 CSV_EXEC := build/elements_csv$(EXE)
 CSV_OBJ  := build/apps/elements_csv.o
+
+# Tests: every tests/test_*.cpp is a separate program
+TEST_SRC := $(wildcard tests/test_*.cpp)
+TEST_OBJ := $(TEST_SRC:tests/%.cpp=build/tests/%.o)
+TEST_EXEC:= $(TEST_SRC:tests/%.cpp=build/%$(EXE))
 
 CXX      := g++
 CPPFLAGS := -Iinclude $(INCLUDES) -MMD -MP
@@ -35,7 +38,7 @@ CXXFLAGS := -std=c++20 -Wall -Wextra -g -O2
 
 $(EXEC): $(APP_OBJ) $(OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-$(TEST_EXEC): $(TEST_OBJ) $(OBJ)
+$(TEST_EXEC): build/%$(EXE): build/tests/%.o $(OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 $(CSV_EXEC): $(CSV_OBJ) $(OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
@@ -60,6 +63,6 @@ run: $(EXEC)
 clean:
 	$(RM) -r build
 test: $(TEST_EXEC)
-	./$(TEST_EXEC)
+	@status=0; for t in $^; do echo "== $$t"; ./$$t || status=1; done; exit $$status
 csv: $(CSV_EXEC)	
 	./$(CSV_EXEC)

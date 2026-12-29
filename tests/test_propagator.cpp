@@ -1,45 +1,20 @@
+// Tests of the numerical propagator against Kepler, and of the quantities that J2 conserves
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
-#include <string>
 
 #include <Eigen/Dense>
 
 #include "check.h"
-#include "orbit/constants.h"
 #include "orbit/elements.h"
 #include "orbit/propagator.h"
+#include "test_orbits.h"
 
 using namespace orbit;
 const double tEnd = 86400.0;
-const double mu = earthTSB.mu;
-const double Re = earthTSB.Re;
-const double J2 = earthTSB.J2;
-
-OE testOrbit(){
-    const double a = 7000;
-    const double ecc = 0.01;
-    const double inc = deg2rad(50);
-    const double argPeriapsis = deg2rad(30);
-    const double raan= deg2rad(40);
-    const double trueAnomaly = deg2rad(50);
-
-    OE oe = {a, ecc, inc, argPeriapsis, raan, trueAnomaly, mu};  
-    return oe; 
-}
-
-OE testOrbit2(){
-    const double a = 7000;
-    const double ecc = 0.01;
-    const double inc = deg2rad(50);
-    const double argPeriapsis = deg2rad(200);
-    const double raan = deg2rad(300);
-    const double trueAnomaly = deg2rad(250);
-
-    OE oe = {a, ecc, inc, argPeriapsis, raan, trueAnomaly, mu};  
-    return oe; 
-}
+const double mu = testGravity.mu;
+const double Re = testGravity.Re;
+const double J2 = testGravity.J2;
 
 State testState(){
     OE oe = testOrbit();
@@ -131,30 +106,6 @@ void testEnergy(){
 
 }
 
-// Rounding error expected in the round trip. The factor of 100 is a margin for the chain of operations and for
-// differences between compilers.
-const double roundOffTol = 100.0 * std::numeric_limits<double>::epsilon();  // [-] or [rad], about 2.2e-14
-
-void checkRoundTrip(const std::string& name, const OE& oe){
-    const OE back = state2OE(oe.r_ECI(),oe.v_ECI(), mu);
-
-    // ecc, argPeriapsis and trueAnomaly are found from vector components of size ecc, calculated by subtracting terms
-    // of size 1. The rounding error is about epsilon, so relative to ecc it grows by 1 / ecc.
-    const double smallEccTol = roundOffTol / oe.ecc;  // [-] or [rad], about 2.2e-12 for ecc = 0.01
-
-    check(name + " a", std::abs(back.a - oe.a)/oe.a, roundOffTol);
-    check(name + " e", std::abs(back.ecc - oe.ecc)/oe.ecc, smallEccTol);
-    check(name + " i", angleDiff(back.inc,oe.inc), roundOffTol);
-    check(name + " arg", angleDiff(back.argPeriapsis,oe.argPeriapsis), smallEccTol);
-    check(name + " raan", angleDiff(back.raan,oe.raan), roundOffTol);
-    check(name + " true anom", angleDiff(back.trueAnomaly,oe.trueAnomaly), smallEccTol);
-}
-
-void testRoundTrip(){
-    checkRoundTrip("orbit 1", testOrbit());
-    checkRoundTrip("orbit 2", testOrbit2());
-}
-
 void testPath(){
     const double dt = 60.0;
     const Trajectory path = propagateRKF78Path(testState(), mu, Re, 0, tEnd,dt);
@@ -188,7 +139,6 @@ int main(){
     testTwoBody();
     testHz();
     testEnergy();
-    testRoundTrip();
     testPath();
     
     return failures > 0 ? 1 : 0;
