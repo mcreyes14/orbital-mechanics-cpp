@@ -14,7 +14,7 @@
 
 using namespace orbit;
 
-int main(){
+int main() {
     const GravityModel& earth = earthEGM96; // mu, Re and J2 from one model
 
     // Starting orbit
@@ -36,19 +36,19 @@ int main(){
 
     const std::string fileName = "build/elements.csv";
     std::ofstream file(fileName);
-    if (!file){
+    if (!file) {
         std::cerr << "could not open " << fileName << std::endl;
         return 1;
     }
     file << std::setprecision(17);
     file << "t_s,a_km,ecc,inc_rad,arg_per_rad,lonAN_rad,trueAnom_rad\n";
 
-    for (std::size_t i=0; i < path.t.size(); i++){
+    for (std::size_t i = 0; i < path.t.size(); i++) {
         const Eigen::Vector3d rPath = path.s[i].head<3>();
         const Eigen::Vector3d vPath = path.s[i].tail<3>();
         const OE oePath = state2OE(rPath, vPath, earth.mu);
         file << path.t[i] << "," << oePath.a << "," << oePath.ecc << "," << oePath.inc << ","
-        << oePath.argPeriapsis << "," << oePath.raan << "," << oePath.trueAnomaly << "\n";
+             << oePath.argPeriapsis << "," << oePath.raan << "," << oePath.trueAnomaly << "\n";
     }
 
     file.close(); // writes any data still in memory, so check for errors after it
@@ -58,5 +58,4 @@ int main(){
     }
 
     std::cout << "wrote " << path.t.size() << " rows to " << fileName << std::endl;
-
 }
