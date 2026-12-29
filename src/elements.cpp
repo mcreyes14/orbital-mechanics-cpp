@@ -9,18 +9,20 @@ using namespace std;
 using namespace Eigen;
 
 namespace orbit {
-OE::OE(double a_, double ecc_,double inc_,double argPeriapsis_,double raan_,double trueAnomaly_, double mu_) // constructor
+OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_)
     : a(a_), ecc(ecc_), inc(inc_), argPeriapsis(argPeriapsis_), raan(raan_), trueAnomaly(trueAnomaly_), mu(mu_) {
-    if (!(a > 0)) {
-        throw invalid_argument("OE: a must be positive");
+    if (!std::isfinite(a) || a <= 0.0) {
+        throw std::invalid_argument("OE: a must be positive and finite");
     }
-    if (!(ecc >= 0 && ecc < 1)) {
-        throw invalid_argument("OE: ecc must be in [0, 1)");
+    if (!std::isfinite(ecc) || ecc < 0.0 || ecc >= 1.0) {
+        throw std::invalid_argument("OE: ecc must be in [0, 1)");
     }
-    if (!(mu > 0)) {
-        throw invalid_argument("OE: mu must be positive");
-    }        
-
+    if (!std::isfinite(inc) || !std::isfinite(argPeriapsis) || !std::isfinite(raan) || !std::isfinite(trueAnomaly)) {
+        throw std::invalid_argument("OE: angles must be finite");
+    }
+    if (!std::isfinite(mu) || mu <= 0.0) {
+        throw std::invalid_argument("OE: mu must be positive and finite");
+    }
 }
 
 double deg2rad(double deg){
@@ -113,6 +115,13 @@ double OE::angMom() const{
 }
 
 double solveKepler(double M, double ecc) {
+    if (!std::isfinite(M)) {
+        throw std::invalid_argument("solveKepler: M must be finite");
+    }
+    if (!std::isfinite(ecc) || ecc < 0.0 || ecc >= 1.0) {
+        throw std::invalid_argument("solveKepler: ecc must be in [0, 1)");
+    }
+
     double E = (ecc>0.8) ? numbers::pi : M;
     double tol = 1e-12;
     double del=tol+1;

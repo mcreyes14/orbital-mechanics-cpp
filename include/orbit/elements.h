@@ -27,7 +27,7 @@ public:
      *
      * Note: argPeriapsis comes before raan.
      *
-     * @throws std::invalid_argument if a <= 0, ecc is outside [0, 1), or mu <= 0
+     * @throws std::invalid_argument if a <= 0, ecc is outside [0, 1), mu <= 0, or any value is NaN or infinite
      */
     OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_);
 
@@ -83,6 +83,7 @@ public:
      *
      * @param t  [s] time from this orbit's current position, negative to go backward
      * @return   elements after t, with trueAnomaly from -pi to pi (not wrapped to 0 to 2*pi)
+     * @throws std::invalid_argument if t is not finite
      * @throws std::runtime_error if solveKepler does not converge
      */
     OE propagateKepler(double t) const;
@@ -135,8 +136,9 @@ double wrapTo2Pi(double angle);
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
  *
  * @param M    [rad] mean anomaly, already wrapped to 0 to 2*pi (see wrapTo2Pi)
- * @param ecc  [-] eccentricity, 0 <= ecc < 1 (not checked)
+ * @param ecc  [-] eccentricity, 0 <= ecc < 1
  * @return     [rad] eccentric anomaly E
+ * @throws std::invalid_argument if M is not finite or ecc is outside [0, 1)
  * @throws std::runtime_error if it does not converge
  */
 double solveKepler(double M, double ecc);
