@@ -44,7 +44,7 @@ double wrapTo2Pi(double angle) {
 }
 
 double OE::period() const {
-    return 2.0 * std::numbers::pi * std::sqrt(std::pow(a, 3) / mu);
+    return 2.0 * std::numbers::pi * std::sqrt(a * a * a / mu);
 }
 
 double OE::orbitEnergy() const {

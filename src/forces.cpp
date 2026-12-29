@@ -8,7 +8,7 @@ static constexpr double METERS_PER_KM = 1000.0;
 
 Eigen::Vector3d accelTwoBody(const Eigen::Vector3d& r, double mu) {
     const double rNorm = r.norm();
-    return -mu * r / std::pow(rNorm, 3);
+    return -mu * r / (rNorm * rNorm * rNorm);
 }
 
 Eigen::Vector3d accelJ2(const Eigen::Vector3d& r, double mu, double Re, double J2) {
@@ -47,7 +47,7 @@ Eigen::Vector3d accelDrag(const Eigen::Vector3d& r, const Eigen::Vector3d& v, co
 Eigen::Matrix3d gradTwoBody(const Eigen::Vector3d& r, double mu) {
     const double rNorm = r.norm();
 
-    return mu * (3.0 * r * r.transpose() / std::pow(rNorm, 5) - Eigen::Matrix3d::Identity() / std::pow(rNorm, 3));
+    return mu * (3.0 * r * r.transpose() / std::pow(rNorm, 5) - Eigen::Matrix3d::Identity() / (rNorm * rNorm * rNorm));
 }
 
 } // namespace orbit
