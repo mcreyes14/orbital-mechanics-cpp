@@ -33,24 +33,25 @@ struct StateAndSTM {
  * @param mu    [km^3/s^2] gravitational parameter, from the same gravity model as Re and J2
  * @param Re    [km] reference radius of the gravity model
  * @param J2    [-] unnormalized J2 zonal harmonic
- * @param tEnd  [s] time to propagate, tEnd >= 0 (backward propagation does not work yet)
+ * @param tEnd  [s] time to propagate, negative to go backward
  * @return      [km, km/s] state at tEnd, in the same frame as s0
+ * @throws std::invalid_argument if tEnd is not finite
  */
 State propagateRKF78(const State& s0, double mu, double Re, double J2, double tEnd);
 
 /**
  * @brief Same propagation as propagateRKF78, but saves the state every dt seconds, starting at t = 0.
  *
- * If tEnd is not a multiple of dt, the last point is before tEnd.
+ * If tEnd is not a multiple of dt, the last point is the last multiple of dt before reaching tEnd.
  *
  * @param s0    [km, km/s] state at t = 0, in an inertial frame with z along the body's north pole
  * @param mu    [km^3/s^2] gravitational parameter, from the same gravity model as Re and J2
  * @param Re    [km] reference radius of the gravity model
  * @param J2    [-] unnormalized J2 zonal harmonic
- * @param tEnd  [s] time to propagate, tEnd >= 0 (backward propagation does not work yet)
- * @param dt    [s] time between saved points, dt > 0 (also the first and largest integration step)
+ * @param tEnd  [s] time to propagate, negative to go backward
+ * @param dt    [s] time between saved points, dt > 0 even when tEnd < 0 (also the largest integration step)
  * @return      saved times and states, in the same frame as s0
- * @throws std::invalid_argument if dt <= 0
+ * @throws std::invalid_argument if tEnd is not finite, or dt is not positive and finite
  */
 Trajectory propagateRKF78Path(const State& s0, double mu, double Re, double J2, double tEnd, double dt);
 
@@ -66,8 +67,9 @@ Trajectory propagateRKF78Path(const State& s0, double mu, double Re, double J2, 
  *
  * @param s0    [km, km/s] state at t = 0, in an inertial frame
  * @param mu    [km^3/s^2] gravitational parameter of the body
- * @param tEnd  [s] time to propagate, tEnd >= 0 (backward propagation does not work yet)
+ * @param tEnd  [s] time to propagate, negative to go backward
  * @return      state and STM at tEnd, in the same frame as s0
+ * @throws std::invalid_argument if tEnd is not finite
  */
 StateAndSTM propagateRKF78STM(const State& s0, double mu, double tEnd);
 
