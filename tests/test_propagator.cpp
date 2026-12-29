@@ -99,7 +99,7 @@ void testEnergy(){
 
     const double rel_error_energy = std::abs(Eend-E0)/std::abs(E0);
     // Check results
-    // measured 3.82928e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
+    // measured 3.8e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
     const double tol_E = 3.8e-11;
 
     check("J2, energy error", rel_error_energy, tol_E);

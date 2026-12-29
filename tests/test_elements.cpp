@@ -9,9 +9,9 @@
 
 using namespace orbit;
 
-// Rounding error expected in the round trip. The factor of 100 is a margin for the chain of operations and for
+// Rounding error expected in the round trip. The factor of 10 is a margin for the chain of operations and for
 // differences between compilers.
-static constexpr double ROUND_OFF_TOL = 100.0 * std::numeric_limits<double>::epsilon();  // [-] or [rad], about 2.2e-14
+static constexpr double ROUND_OFF_TOL = 10.0 * std::numeric_limits<double>::epsilon();  // [-] or [rad], about 2.2e-15
 
 // Converts oe to position and velocity and back with state2OE, then compares each element with the original
 static void checkRoundTrip(const std::string& name, const OE& oe) {
@@ -19,7 +19,7 @@ static void checkRoundTrip(const std::string& name, const OE& oe) {
 
     // ecc, argPeriapsis and trueAnomaly are found from vector components of size ecc, calculated by subtracting terms
     // of size 1. The rounding error is about epsilon, so relative to ecc it grows by 1 / ecc.
-    const double smallEccTol = ROUND_OFF_TOL / oe.ecc;  // [-] or [rad], about 2.2e-12 for ecc = 0.01
+    const double smallEccTol = ROUND_OFF_TOL / oe.ecc;  // [-] or [rad], about 2.2e-13 for ecc = 0.01
 
     check(name + " a", std::abs(back.a - oe.a) / oe.a, ROUND_OFF_TOL);
     check(name + " e", std::abs(back.ecc - oe.ecc) / oe.ecc, smallEccTol);
