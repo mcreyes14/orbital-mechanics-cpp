@@ -16,7 +16,8 @@ dargp = rad2deg(argp-argp(1));
 dnode = rad2deg(node - node(1));
 
 % first-order J2 drift of the node, from the starting elements
-mu = 398600.4418;  Re = 6378.137;  J2 = 1.08263e-3;   % same as constants.h
+mu = 398600.4415;  Re = 6378.1363;  J2 = 1.0826263e-3;   % earthEGM96 in constants.h, used by elements_csv.cpp
+% The formula expects mean elements; these are osculating (instantaneous), so expect a small difference
 a0 = T.a_km(1);  e0 = T.ecc(1);  i0 = T.inc_rad(1);
 n0 = sqrt(mu/a0^3);
 p0 = a0*(1 - e0^2);
@@ -32,7 +33,7 @@ nexttile; plot(hours, dargp); grid on; ylabel('\Delta\omega (deg)');
 nexttile; plot(hours, dnode); hold on;
 plot(hours, rad2deg(nodeRate*T.t_s), '--');
 ax = findall(fig, 'Type', 'axes');
-set(ax, 'XLim', [0 24], 'XTick', 0:4:24);
+set(ax, 'XLim', [0 hours(end)]);
 grid on; ylabel('\Delta\Omega (deg)');
 legend('RKF7(8)', 'first-order J2', 'Location', 'southwest');
 
