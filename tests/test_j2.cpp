@@ -1,12 +1,17 @@
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <iostream>
-#include <string>
+#include <limits>
 #include <numbers>
+#include <string>
+
+#include <Eigen/Dense>
+
+#include "orbit/constants.h"
 #include "orbit/elements.h"
 #include "orbit/propagator.h"
-#include "orbit/constants.h"
 
-using namespace std;
 using namespace orbit;
 int failures = 0;
 const double tEnd = 86400.0;
@@ -14,17 +19,17 @@ const double mu = earthTSB.mu;
 const double Re = earthTSB.Re;
 const double J2 = earthTSB.J2;
 
-void check(const string& name, double err, double tol ){
-    if (abs(err) <= tol){
-        cout << name << ": PASS, with err: " << err << endl;
+void check(const std::string& name, double err, double tol ){
+    if (std::abs(err) <= tol){
+        std::cout << name << ": PASS, with err: " << err << std::endl;
     } else {
-        cout << name << ": FAIL, with err: " << err << endl;
+        std::cout << name << ": FAIL, with err: " << err << std::endl;
         failures += 1;
     }
 }
 
 double angleDiff(double a, double b){
-    return abs(remainder(a-b,2*numbers::pi));
+    return std::abs(std::remainder(a-b,2*std::numbers::pi));
 }
 
 OE testOrbit(){
@@ -113,7 +118,7 @@ void testHz(){
 
     const Eigen::Vector3d h1 = rNum.cross(vNum);
 
-    const double rel_error_h = abs(h1.z()-h0.z())/abs(h0.z());
+    const double rel_error_h = std::abs(h1.z()-h0.z())/std::abs(h0.z());
     // Check results
     // measured 1.9e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
     const double tol_h = 1.9e-11;
@@ -132,7 +137,7 @@ void testEnergy(){
     
     const double Eend = energyJ2(sEnd);
 
-    const double rel_error_energy = abs(Eend-E0)/abs(E0);
+    const double rel_error_energy = std::abs(Eend-E0)/std::abs(E0);
     // Check results
     // measured 3.82928e-12 over 1 day (~15 orbits) with integrator tol 1e-12; tol is about 10x the measured value.
     const double tol_E = 3.8e-11;
@@ -141,16 +146,23 @@ void testEnergy(){
 
 }
 
-void checkRoundTrip(const string& name, const OE& oe){
+// Rounding error expected in the round trip. The factor of 100 is a margin for the chain of operations and for
+// differences between compilers.
+const double roundOffTol = 100.0 * std::numeric_limits<double>::epsilon();  // [-] or [rad], about 2.2e-14
+
+void checkRoundTrip(const std::string& name, const OE& oe){
     const OE back = state2OE(oe.r_ECI(),oe.v_ECI(), mu);
 
-    check(name + " a", abs(back.a - oe.a)/oe.a, 1.1e-14);
-    check(name + " e", abs(back.ecc - oe.ecc)/oe.ecc, 6.76542e-14);
-    check(name + " i", angleDiff(back.inc,oe.inc), 1.4766e-13);
-    check(name + " arg", angleDiff(back.argPeriapsis,oe.argPeriapsis), 1.4766e-13);
-    check(name + " raan", angleDiff(back.raan,oe.raan), 1.11022e-14);
-    check(name + " true anom", angleDiff(back.trueAnomaly,oe.trueAnomaly), 8.65974e-14);
+    // ecc, argPeriapsis and trueAnomaly are found from vector components of size ecc, calculated by subtracting terms
+    // of size 1. The rounding error is about epsilon, so relative to ecc it grows by 1 / ecc.
+    const double smallEccTol = roundOffTol / oe.ecc;  // [-] or [rad], about 2.2e-12 for ecc = 0.01
 
+    check(name + " a", std::abs(back.a - oe.a)/oe.a, roundOffTol);
+    check(name + " e", std::abs(back.ecc - oe.ecc)/oe.ecc, smallEccTol);
+    check(name + " i", angleDiff(back.inc,oe.inc), roundOffTol);
+    check(name + " arg", angleDiff(back.argPeriapsis,oe.argPeriapsis), smallEccTol);
+    check(name + " raan", angleDiff(back.raan,oe.raan), roundOffTol);
+    check(name + " true anom", angleDiff(back.trueAnomaly,oe.trueAnomaly), smallEccTol);
 }
 
 void testRoundTrip(){
@@ -165,7 +177,11 @@ void testPath(){
 
     const OE oe = testOrbit();
     double maxErr = 0.0;
-    for (size_t i = 0; i < path.t.size(); i++){
+    double maxTimeErr = 0.0;
+    for (std::size_t i = 0; i < path.t.size(); i++){
+        const double tExpected = i * dt;  // [s] the first point is at t = 0
+        maxTimeErr = std::max(maxTimeErr, std::abs(path.t[i] - tExpected));
+
         const Eigen::Vector3d rKep = oe.propagateKepler(path.t[i]).r_ECI();
         const double err = (path.s[i].head<3>() - rKep).norm();
         if (!std::isfinite(err)) {
@@ -174,6 +190,9 @@ void testPath(){
         }
         maxErr = std::max(maxErr, err);
     }
+    // 1e-9 s at about 7.5 km/s is 7.5e-9 km, far below the position tolerance of 4e-7 km
+    check("max time error", maxTimeErr, 1e-9);
+
     // measured 4.0e-8 km, the largest over 1441 points; tol is about 10x that
     check("max position error",maxErr,4e-7);
 }
