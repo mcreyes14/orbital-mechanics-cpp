@@ -1,0 +1,26 @@
+# Builds the library and runs the tests on every push
+name: Tests
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Download the repository
+        uses: actions/checkout@v7
+
+      - name: Install the libraries
+        run: brew install eigen boost cspice
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
