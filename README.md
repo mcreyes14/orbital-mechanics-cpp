@@ -17,7 +17,7 @@ Invalid inputs, such as a negative semi-major axis, throw an exception.
 ## Requirements
 
 - A C++20 compiler (`g++` or Clang)
-- GNU Make
+- [CMake](https://cmake.org) 3.21 or newer
 - [Eigen](https://eigen.tuxfamily.org)
 - [Boost](https://www.boost.org)
 - [CSPICE](https://naif.jpl.nasa.gov/naif/toolkit.html), the C version of NASA's SPICE toolkit. Every program links with it.
@@ -25,7 +25,7 @@ Invalid inputs, such as a negative semi-major axis, throw an exception.
 ### macOS (Homebrew)
 
 ```bash
-brew install eigen boost cspice
+brew install cmake eigen boost cspice
 ```
 
 The CSPICE part has not been tested on macOS yet.
@@ -35,7 +35,7 @@ The CSPICE part has not been tested on macOS yet.
 In the MSYS2 UCRT64 terminal, install everything except CSPICE:
 
 ```bash
-pacman -S make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-eigen3 mingw-w64-ucrt-x86_64-boost
+pacman -S mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-eigen3 mingw-w64-ucrt-x86_64-boost
 ```
 
 MSYS2 has no CSPICE package, and the library that NAIF provides is for Visual C++, so build it from source:
@@ -55,24 +55,31 @@ ar rcs lib/libcspice.a obj/*.o
 
 ### Library locations
 
-The Makefile finds the libraries if you install them as above. If yours are somewhere else, give their location:
+CMake finds the libraries if you install them as above. If yours are somewhere else, give their location the first time you run CMake:
 
 ```bash
-make test EIGEN_DIR=/path/to/eigen3 SPICE_DIR=/path/to/cspice
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DEigen3_DIR=/path/to/eigen3/cmake -DSPICE_DIR=/path/to/cspice
 ```
 
-`SPICE_DIR` is only used on Windows.
+`Eigen3_DIR` is the folder that contains `Eigen3Config.cmake`. `SPICE_DIR` is the folder that contains CSPICE's `include/` and `lib/`.
 
 ## Build and run
 
+Run these from the project folder. On Windows, use a terminal with `C:\msys64\ucrt64\bin` in its `PATH`, such as the MSYS2 UCRT64 terminal.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo  # only needed once
+cmake --build build
+```
+
 | Command | What it does |
 |---|---|
-| `make run` | Builds and runs the example program below |
-| `make test` | Builds the library and runs the tests. It fails if any check fails. |
-| `make csv` | Propagates an orbit for one day with J2 and writes its elements to `build/elements.csv` |
-| `make clean` | Deletes `build/`, which holds all the build output |
+| `./build/example` | Runs the example program below |
+| `ctest --test-dir build --output-on-failure` | Runs the tests, and prints the details of any that fail |
+| `ctest --test-dir build -V` | Runs the tests and prints the error of every check |
+| `./build/elements_csv` | Propagates an orbit for one day with J2 and writes its elements to `build/elements.csv` |
 
-To plot the elements, run `make csv` and then `matlab/plot_elements.m` in MATLAB. It saves the plot to `build/elements.png`.
+To plot the elements, run `./build/elements_csv` and then `matlab/plot_elements.m` in MATLAB. It saves the plot to `build/elements.png`.
 
 ## Example
 
@@ -116,7 +123,7 @@ RAAN change: -0.0804775 rad
 
 ## Effect of J2
 
-Change in the elements of the example orbit over one day with J2, from `make csv` and `matlab/plot_elements.m`:
+Change in the elements of the example orbit over one day with J2, from `elements_csv` and `matlab/plot_elements.m`:
 
 <img src="docs/img/elements.png" width="600" alt="Change in a, e, i, argument of periapsis and RAAN over one day with J2">
 
@@ -124,7 +131,7 @@ Change in the elements of the example orbit over one day with J2, from `make csv
 
 ## Verification
 
-`make test` compares the library with independent answers and with quantities that must stay constant. Except where noted, the test orbit has `a` = 7000 km, `ecc` = 0.01 and an inclination of 50 deg, and is propagated for one day (about 15 orbits).
+The tests compare the library with independent answers and with quantities that must stay constant. Except where noted, the test orbit has `a` = 7000 km, `ecc` = 0.01 and an inclination of 50 deg, and is propagated for one day (about 15 orbits).
 
 | What is tested | Compared with | Error | Tolerance |
 |---|---|---|---|
@@ -163,7 +170,7 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 | `tests/` | Test programs |
 | `matlab/plot_elements.m` | Plots the CSV file |
 | `data/kernels/` | SPICE kernels from NAIF, unmodified |
-| `Makefile` | Build rules |
+| `CMakeLists.txt` | Build rules |
 
 ## Planned
 
