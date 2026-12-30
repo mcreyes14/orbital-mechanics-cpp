@@ -1,5 +1,5 @@
 % Plot the change in orbital elements over time, from build/elements.csv
-% Run "make csv" first.
+% Run ./build/elements_csv from the project root first.
 clear; close all;
 
 root = fileparts(fileparts(mfilename('fullpath')));

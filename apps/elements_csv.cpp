@@ -1,5 +1,5 @@
 // Propagates an orbit for one day with two-body gravity and J2, and writes its orbital elements to a CSV file.
-// Run it from the project root (make csv does this), because it writes to build/elements.csv.
+// Run it from the project root (./build/elements_csv), because it writes to build/elements.csv.
 #include <cstddef>
 #include <fstream>
 #include <iomanip>

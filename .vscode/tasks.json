@@ -2,9 +2,9 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"label": "build (make)",
+			"label": "build (CMake)",
 			"type": "shell",
-			"command": "make",
+			"command": "cmake --build build",
 			"options": {
 				"cwd": "${workspaceFolder}"
 			},

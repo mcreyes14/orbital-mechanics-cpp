@@ -1,5 +1,5 @@
 // Tests of the GM values read from the SPICE kernel, and rejection of invalid inputs. Run from the project root
-// (make test does this), because the kernel path is relative to it.
+// (ctest does this), because the kernel path is relative to it.
 #include <stdexcept>
 #include <string>
 
