@@ -30,30 +30,33 @@ target_link_libraries(orbit
     PRIVATE Boost::headers "${CSPICE_LIBRARY}"
 )
 
-# ---- Example program ----
-add_executable(example apps/example.cpp)
-target_compile_options(example PRIVATE -Wall -Wextra)
-target_link_libraries(example PRIVATE orbit::orbit)
+# ---- Programs and tests: only when this is the main project ----
+if(PROJECT_IS_TOP_LEVEL)
+    # ---- Example program ----
+    add_executable(example apps/example.cpp)
+    target_compile_options(example PRIVATE -Wall -Wextra)
+    target_link_libraries(example PRIVATE orbit::orbit)
 
-# ---- Elements CSV program ----
-add_executable(elements_csv apps/elements_csv.cpp)
-target_compile_options(elements_csv PRIVATE -Wall -Wextra)
-target_link_libraries(elements_csv PRIVATE orbit::orbit)
+    # ---- Elements CSV program ----
+    add_executable(elements_csv apps/elements_csv.cpp)
+    target_compile_options(elements_csv PRIVATE -Wall -Wextra)
+    target_link_libraries(elements_csv PRIVATE orbit::orbit)
 
-# ---- Tests ----
-enable_testing()
+    # ---- Tests ----
+    enable_testing()
 
-add_executable(test_body_constants tests/test_body_constants.cpp)
-target_compile_options(test_body_constants PRIVATE -Wall -Wextra)
-target_link_libraries(test_body_constants PRIVATE orbit::orbit)
-add_test(NAME test_body_constants COMMAND test_body_constants WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    add_executable(test_body_constants tests/test_body_constants.cpp)
+    target_compile_options(test_body_constants PRIVATE -Wall -Wextra)
+    target_link_libraries(test_body_constants PRIVATE orbit::orbit)
+    add_test(NAME test_body_constants COMMAND test_body_constants WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
-add_executable(test_elements tests/test_elements.cpp)
-target_compile_options(test_elements PRIVATE -Wall -Wextra)
-target_link_libraries(test_elements PRIVATE orbit::orbit)
-add_test(NAME test_elements COMMAND test_elements WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    add_executable(test_elements tests/test_elements.cpp)
+    target_compile_options(test_elements PRIVATE -Wall -Wextra)
+    target_link_libraries(test_elements PRIVATE orbit::orbit)
+    add_test(NAME test_elements COMMAND test_elements WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
-add_executable(test_propagator tests/test_propagator.cpp)
-target_compile_options(test_propagator PRIVATE -Wall -Wextra)
-target_link_libraries(test_propagator PRIVATE orbit::orbit)
-add_test(NAME test_propagator COMMAND test_propagator WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    add_executable(test_propagator tests/test_propagator.cpp)
+    target_compile_options(test_propagator PRIVATE -Wall -Wextra)
+    target_link_libraries(test_propagator PRIVATE orbit::orbit)
+    add_test(NAME test_propagator COMMAND test_propagator WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+endif()
