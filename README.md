@@ -121,6 +121,24 @@ It prints:
 RAAN change: -0.0804775 rad
 ```
 
+## Use it in your project
+
+Install the [requirements](#requirements), then add this to your `CMakeLists.txt`. CMake downloads the library and builds it with your program:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(orbit
+    GIT_REPOSITORY https://github.com/mcreyes14/orbital-mechanics-cpp.git
+    GIT_TAG        v0.1.0
+)
+FetchContent_MakeAvailable(orbit)
+
+add_executable(my_program main.cpp)
+target_link_libraries(my_program PRIVATE orbit::orbit)
+```
+
+`main.cpp` can then use `#include "orbit/elements.h"` and the other headers. The tests and example programs are not built.
+
 ## Effect of J2
 
 Change in the elements of the example orbit over one day with J2, from `elements_csv` and `matlab/plot_elements.m`:
