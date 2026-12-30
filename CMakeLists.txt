@@ -29,3 +29,26 @@ target_link_libraries(orbit
     PUBLIC Eigen3::Eigen
     PRIVATE Boost::headers "${CSPICE_LIBRARY}"
 )
+
+# ---- Example program ----
+add_executable(example apps/example.cpp)
+target_compile_options(example PRIVATE -Wall -Wextra)
+target_link_libraries(example PRIVATE orbit::orbit)
+
+# ---- Tests ----
+enable_testing()
+
+add_executable(test_body_constants tests/test_body_constants.cpp)
+target_compile_options(test_body_constants PRIVATE -Wall -Wextra)
+target_link_libraries(test_body_constants PRIVATE orbit::orbit)
+add_test(NAME test_body_constants COMMAND test_body_constants WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
+add_executable(test_elements tests/test_elements.cpp)
+target_compile_options(test_elements PRIVATE -Wall -Wextra)
+target_link_libraries(test_elements PRIVATE orbit::orbit)
+add_test(NAME test_elements COMMAND test_elements WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
+add_executable(test_propagator tests/test_propagator.cpp)
+target_compile_options(test_propagator PRIVATE -Wall -Wextra)
+target_link_libraries(test_propagator PRIVATE orbit::orbit)
+add_test(NAME test_propagator COMMAND test_propagator WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
