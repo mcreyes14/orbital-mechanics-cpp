@@ -35,6 +35,11 @@ add_executable(example apps/example.cpp)
 target_compile_options(example PRIVATE -Wall -Wextra)
 target_link_libraries(example PRIVATE orbit::orbit)
 
+# ---- Elements CSV program ----
+add_executable(elements_csv apps/elements_csv.cpp)
+target_compile_options(elements_csv PRIVATE -Wall -Wextra)
+target_link_libraries(elements_csv PRIVATE orbit::orbit)
+
 # ---- Tests ----
 enable_testing()
 
