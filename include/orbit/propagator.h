@@ -6,9 +6,10 @@
 
 #include <Eigen/Dense>
 
+#include "orbit/state.h"
+
 namespace orbit {
 
-using State = Eigen::Matrix<double, 6, 1>;    ///< [km, km/s] position then velocity, s = [r; v]
 using Matrix6 = Eigen::Matrix<double, 6, 6>;  ///< 6x6 matrix, such as the state transition matrix
 
 /** @brief States sampled along an orbit: s[i] is the state at time t[i] */
