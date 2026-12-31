@@ -1,5 +1,7 @@
 # Orbital Mechanics in C++
 
+[![Tests](https://github.com/mcreyes14/orbital-mechanics-cpp/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mcreyes14/orbital-mechanics-cpp/actions/workflows/tests.yml)
+
 A C++20 astrodynamics library: orbital elements, numerical propagation and the state transition matrix (STM).
 
 ## What it does
@@ -27,8 +29,6 @@ Invalid inputs, such as a negative semi-major axis, throw an exception.
 ```bash
 brew install cmake eigen boost cspice
 ```
-
-The CSPICE part has not been tested on macOS yet.
 
 ### Windows (MSYS2)
 
