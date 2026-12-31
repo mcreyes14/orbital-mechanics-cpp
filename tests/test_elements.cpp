@@ -20,21 +20,40 @@ static constexpr double ROUND_OFF_TOL = 10.0 * std::numeric_limits<double>::epsi
 static void checkRoundTrip(const std::string& name, const OE& oe) {
     const OE back = state2OE(oe.r_ECI(), oe.v_ECI(), oe.mu);
 
-    // ecc, argPeriapsis and trueAnomaly are found from vector components of size ecc, calculated by subtracting terms
-    // of size 1. The rounding error is about epsilon, so relative to ecc it grows by 1 / ecc.
-    const double smallEccTol = ROUND_OFF_TOL / oe.ecc;  // [-] or [rad], about 2.2e-13 for ecc = 0.01
+    // argPeriapsis and trueAnomaly are found from vector components of size ecc, calculated by subtracting terms of
+    // size 1. The rounding error is about epsilon, so in the angles it grows by 1 / ecc. A circular orbit doesn't have
+    // this error, because trueAnomaly is measured from the node instead.
+    const double angleTol = (oe.ecc > 0.0) ? ROUND_OFF_TOL / oe.ecc : ROUND_OFF_TOL;  // [rad], 2.2e-13 for ecc = 0.01
 
     check(name + " a", std::abs(back.a - oe.a) / oe.a, ROUND_OFF_TOL);
-    check(name + " e", std::abs(back.ecc - oe.ecc) / oe.ecc, smallEccTol);
+    check(name + " e", std::abs(back.ecc - oe.ecc), ROUND_OFF_TOL);
     check(name + " i", angleDiff(back.inc, oe.inc), ROUND_OFF_TOL);
-    check(name + " arg", angleDiff(back.argPeriapsis, oe.argPeriapsis), smallEccTol);
+    check(name + " arg", angleDiff(back.argPeriapsis, oe.argPeriapsis), angleTol);
     check(name + " raan", angleDiff(back.raan, oe.raan), ROUND_OFF_TOL);
-    check(name + " true anom", angleDiff(back.trueAnomaly, oe.trueAnomaly), smallEccTol);
+    check(name + " true anom", angleDiff(back.trueAnomaly, oe.trueAnomaly), angleTol);
 }
 
 static void testRoundTrip() {
     checkRoundTrip("orbit 1", testOrbit());
     checkRoundTrip("orbit 2", testOrbit2());
+}
+
+// Orbits with undefined angles. state2OE sets those angles to 0, so they must also be 0 in the original elements.
+static void testSpecialCases() {
+    const OE ok = testOrbit();
+
+    // raan is undefined
+    const OE equatorial(ok.a, ok.ecc, 0.0, ok.argPeriapsis, 0.0, ok.trueAnomaly, ok.mu);
+    checkRoundTrip("equatorial", equatorial);
+    // raan is undefined
+    const OE retroEquatorial(ok.a, ok.ecc, deg2rad(180.0), ok.argPeriapsis, 0.0, ok.trueAnomaly, ok.mu);
+    checkRoundTrip("retrograde equatorial", retroEquatorial);
+    // argPeriapsis is undefined
+    const OE circularInc(ok.a, 0.0, ok.inc, 0.0, ok.raan, ok.trueAnomaly, ok.mu);
+    checkRoundTrip("circular inclined", circularInc);
+    // argPeriapsis and raan are undefined
+    const OE circularEquatorial(ok.a, 0.0, 0.0, 0.0, 0.0, ok.trueAnomaly, ok.mu);
+    checkRoundTrip("circular equatorial", circularEquatorial);
 }
 
 // The OE constructor must reject a NaN in any of the four angles. All the other inputs are valid.
@@ -68,8 +87,8 @@ static void testRejectsBadSize() {
                                        [&] { OE(ok.a, 1.0, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
 }
 
-// state2OE must reject orbits that are not elliptical, or that have undefined angles. The states are calculated before
-// each check, so that only an error from state2OE can pass it.
+// state2OE must reject orbits that are not elliptical. The states are calculated before each check, so that only an
+// error from state2OE can pass it.
 static void testState2OERejects() {
     const OE ok = testOrbit();
     const Eigen::Vector3d r = ok.r_ECI();
@@ -77,22 +96,11 @@ static void testState2OERejects() {
     // escape speed is sqrt(2) = 1.41 times circular speed, and this orbit is almost circular
     const Eigen::Vector3d vHyperbolic = 1.5 * ok.v_ECI();
     checkThrows<std::invalid_argument>("hyperbolic state", [&] { state2OE(r, vHyperbolic, ok.mu); });
-
-    // argPeriapsis is undefined
-    const OE circular(ok.a, 0.0, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
-    const Eigen::Vector3d rCircular = circular.r_ECI();
-    const Eigen::Vector3d vCircular = circular.v_ECI();
-    checkThrows<std::invalid_argument>("circular state", [&] { state2OE(rCircular, vCircular, ok.mu); });
-
-    // raan is undefined
-    const OE equatorial(ok.a, ok.ecc, 0.0, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
-    const Eigen::Vector3d rEquatorial = equatorial.r_ECI();
-    const Eigen::Vector3d vEquatorial = equatorial.v_ECI();
-    checkThrows<std::invalid_argument>("equatorial state", [&] { state2OE(rEquatorial, vEquatorial, ok.mu); });
 }
 
 int main() {
     testRoundTrip();
+    testSpecialCases();
     testRejectsNanAngles();
     testRejectsBadSize();
     testState2OERejects();
