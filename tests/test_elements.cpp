@@ -85,6 +85,48 @@ static void testHyperbolaRejects() {
         "hyperbola past asymptote", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, deg2rad(150), ok.mu); });
 }
 
+// fromP must calculate the same semi-major axis that the constructor was given
+static void testFromP() {
+    const OE ellipse = testOrbit();
+    const OE ellipseP = OE::fromP(ellipse.p, ellipse.ecc, ellipse.inc, ellipse.argPeriapsis, ellipse.raan,
+                                  ellipse.trueAnomaly, ellipse.mu);
+    check("fromP ellipse a", (ellipseP.a - ellipse.a) / ellipse.a, ROUND_OFF_TOL);
+
+    const OE hyperbola = testHyperbolicOrbit();
+    const OE hyperbolaP = OE::fromP(hyperbola.p, hyperbola.ecc, hyperbola.inc, hyperbola.argPeriapsis, hyperbola.raan,
+                                    hyperbola.trueAnomaly, hyperbola.mu);
+    check("fromP hyperbola a", (hyperbolaP.a - hyperbola.a) / hyperbola.a, ROUND_OFF_TOL);
+}
+
+// Position and velocity of a parabola must give back the energy and angular momentum of its elements
+static void testParabola() {
+    const OE oe = testParabolicOrbit();
+    const Eigen::Vector3d r = oe.r_ECI();
+    const Eigen::Vector3d v = oe.v_ECI();
+
+    // energy is the difference of two larger terms, so its rounding error is relative to them, not to the result
+    const double kinetic = 0.5 * v.squaredNorm();      // [km^2/s^2]
+    const double energy = kinetic - oe.mu / r.norm();  // [km^2/s^2]
+    check("parabola energy", (energy - oe.orbitEnergy()) / kinetic, ROUND_OFF_TOL);
+    check("parabola orbitEnergy", oe.orbitEnergy(), 0.0);
+
+    const double hExpected = std::sqrt(oe.mu * oe.p);  // [km^2/s]
+    const double h = r.cross(v).norm();                // [km^2/s]
+    check("parabola angular momentum", (h - hExpected) / hExpected, ROUND_OFF_TOL);
+}
+
+// A parabola must reject what only an ellipse has, and elements that are not possible
+static void testParabolaRejects() {
+    const OE ok = testParabolicOrbit();
+
+    checkThrows<std::invalid_argument>("parabola period", [&] { ok.period(); });
+    checkThrows<std::invalid_argument>("parabola negative p", [&] {
+        OE::fromP(-ok.p, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
+    });
+    checkThrows<std::invalid_argument>(
+        "parabola infinity", [&] { OE::fromP(ok.p, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, deg2rad(180), ok.mu); });
+}
+
 // The OE constructor must reject a NaN in any of the four angles. All the other inputs are valid.
 static void testRejectsNanAngles() {
     constexpr double nan = std::numeric_limits<double>::quiet_NaN();
@@ -135,6 +177,9 @@ int main() {
     testState2OERejects();
     testHyperbola();
     testHyperbolaRejects();
+    testFromP();
+    testParabola();
+    testParabolaRejects();
 
     return failures > 0 ? 1 : 0;
 }

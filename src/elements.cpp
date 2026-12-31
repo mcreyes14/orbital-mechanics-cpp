@@ -1,6 +1,7 @@
 #include "orbit/elements.h"
 
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <stdexcept>
 
@@ -12,31 +13,41 @@ static constexpr double MIN_ECCENTRICITY = 1e-10;     // [-] below this, circula
 static constexpr double MIN_SIN_INCLINATION = 1e-10;  // [-] below this, the orbit is equatorial and raan is set to 0
 
 OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_)
-    : a(a_),
-      ecc(ecc_),
-      inc(inc_),
-      argPeriapsis(argPeriapsis_),
-      raan(raan_),
-      trueAnomaly(trueAnomaly_),
-      mu(mu_),
-      p(a_ * (1.0 - ecc_) * (1.0 + ecc_)) {
-    if (!std::isfinite(ecc) || ecc < 0.0 || ecc == 1.0) {
-        throw std::invalid_argument("OE: ecc must be finite, not negative and not 1 (parabola)");
+    : OE(a_, a_ * (1.0 - ecc_) * (1.0 + ecc_), ecc_, inc_, argPeriapsis_, raan_, trueAnomaly_, mu_) {}
+
+OE::OE(double a_,
+       double p_,
+       double ecc_,
+       double inc_,
+       double argPeriapsis_,
+       double raan_,
+       double trueAnomaly_,
+       double mu_)
+    : a(a_), ecc(ecc_), inc(inc_), argPeriapsis(argPeriapsis_), raan(raan_), trueAnomaly(trueAnomaly_), mu(mu_), p(p_) {
+    if (!std::isfinite(ecc) || ecc < 0.0) {
+        throw std::invalid_argument("OE: ecc must be finite and not negative");
     }
-    const bool isEllipse = ecc < 1.0;
-    if (!std::isfinite(a) || (isEllipse && a <= 0.0) || (!isEllipse && a >= 0.0)) {
-        throw std::invalid_argument("OE: a must be finite, positive for an ellipse and negative for a hyperbola");
+    // p = a * (1 - ecc^2) is only positive if a > 0 for an ellipse, or a < 0 for a hyperbola
+    if (!std::isfinite(p) || p <= 0.0) {
+        throw std::invalid_argument("OE: a or p is not valid for this ecc (for a parabola, use OE::fromP)");
     }
     if (!std::isfinite(inc) || !std::isfinite(argPeriapsis) || !std::isfinite(raan) || !std::isfinite(trueAnomaly)) {
         throw std::invalid_argument("OE: angles must be finite");
     }
-    // r = p / (1 + ecc * cos(trueAnomaly)) must be positive. It is infinite at the asymptote of a hyperbola.
+    // r = p / (1 + ecc * cos(trueAnomaly)) must be positive. It is infinite at the asymptote of a hyperbola, and at
+    // 180 deg for a parabola.
     if (1.0 + ecc * std::cos(trueAnomaly) <= 0.0) {
-        throw std::invalid_argument("OE: trueAnomaly is at or beyond the asymptote of the hyperbola");
+        throw std::invalid_argument("OE: trueAnomaly is at or beyond the point where r is infinite");
     }
     if (!std::isfinite(mu) || mu <= 0.0) {
         throw std::invalid_argument("OE: mu must be positive and finite");
     }
+}
+
+OE OE::fromP(double p_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_) {
+    const double a_ = (ecc_ == 1.0) ? std::numeric_limits<double>::infinity() : p_ / ((1.0 - ecc_) * (1.0 + ecc_));
+
+    return OE(a_, p_, ecc_, inc_, argPeriapsis_, raan_, trueAnomaly_, mu_);
 }
 
 double deg2rad(double deg) {

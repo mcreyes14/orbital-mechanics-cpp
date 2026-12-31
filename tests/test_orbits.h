@@ -56,3 +56,19 @@ inline orbit::OE testHyperbolicOrbit() {
 
     return orbit::OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, testGravity.mu);
 }
+
+/**
+ * @brief Parabola with p = 16000, its periapsis at 8000 km, same angles as testOrbit.
+ *
+ * @return  elements in km and rad, with mu from testGravity
+ */
+inline orbit::OE testParabolicOrbit() {
+    const double p = 16000;                            // [km]
+    const double ecc = 1.0;                            // [-]
+    const double inc = orbit::deg2rad(50.0);           // [rad]
+    const double argPeriapsis = orbit::deg2rad(30.0);  // [rad]
+    const double raan = orbit::deg2rad(40.0);          // [rad]
+    const double trueAnomaly = orbit::deg2rad(50.0);   // [rad]
+
+    return orbit::OE::fromP(p, ecc, inc, argPeriapsis, raan, trueAnomaly, testGravity.mu);
+}

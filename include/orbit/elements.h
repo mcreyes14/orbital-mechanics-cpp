@@ -14,14 +14,14 @@ namespace orbit {
  */
 class OE {
   public:
-    double a;             ///< [km] semi-major axis, a > 0 for ellipse or a < 0 for hyperbola
-    double ecc;           ///< [-] eccentricity, 0 <= ecc < 1 for ellipse or ecc > 1 for hyperbola
+    double a;             ///< [km] semi-major axis, a > 0 ellipse, a < 0 hyperbola, inf for parabola
+    double ecc;           ///< [-] eccentricity, 0 <= ecc < 1 ellipse, ecc > 1 hyperbola, ecc = 1 for parabola
     double inc;           ///< [rad] inclination
     double argPeriapsis;  ///< [rad] argument of periapsis
     double raan;          ///< [rad] right ascension of the ascending node
     double trueAnomaly;   ///< [rad] true anomaly
     double mu;            ///< [km^3/s^2] gravitational parameter of the central body
-    double p;             ///< [km] semi-latus rectum, p > 0, calculated from a and ecc
+    double p;             ///< [km] semi-latus rectum, p > 0, calculated from a and ecc or given to fromP
 
     /**
      * @brief Creates an orbit from its elements. Parameters are in the same order as the members above, without p.
@@ -32,6 +32,16 @@ class OE {
      * trueAnomaly is at or beyond asymptote of hyperbola, mu <= 0, or any value is NaN or infinite
      */
     OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_);
+
+    /**
+     * @brief Creates an orbit from p instead of a. It works for every type of orbit, and is the only way to create a
+     *        parabola (ecc = 1), where a is infinite.
+     *
+     * @param p_  [km] semi-latus rectum, p > 0. The other parameters are the same as in the constructor.
+     * @throws std::invalid_argument if p <= 0, or for the same reasons as the constructor
+     */
+    static OE
+    fromP(double p_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_);
 
     /**
      * @brief Orbital period: T = 2 * pi * sqrt(a^3 / mu).
@@ -49,7 +59,7 @@ class OE {
      *
      * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 2.
      *
-     * @return  [km^2/s^2] energy per unit mass, negative for ellipse and positive for hyperbola
+     * @return  [km^2/s^2] energy per unit mass, negative for ellipse, 0 for parabola, and positive for hyperbola
      */
     double orbitEnergy() const;
 
@@ -104,6 +114,16 @@ class OE {
     Eigen::Vector3d v_ECI() const;
 
   private:
+    // Sets every member and checks them. The public constructor and fromP both use it.
+    OE(double a_,
+       double p_,
+       double ecc_,
+       double inc_,
+       double argPeriapsis_,
+       double raan_,
+       double trueAnomaly_,
+       double mu_);
+
     Eigen::Vector3d r_PQW() const;
     Eigen::Vector3d v_PQW() const;
     Eigen::Matrix3d pqw2eci() const;
