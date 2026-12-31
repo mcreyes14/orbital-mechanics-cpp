@@ -8,8 +8,8 @@
 
 namespace orbit {
 
-static constexpr double MIN_ECCENTRICITY = 1e-10;     // [-] below this, argPeriapsis is undefined
-static constexpr double MIN_SIN_INCLINATION = 1e-10;  // [-] below this, raan is undefined
+static constexpr double MIN_ECCENTRICITY = 1e-10;     // [-] below this, circular orbit and argPeriapsis set to 0
+static constexpr double MIN_SIN_INCLINATION = 1e-10;  // [-] below this, the orbit is equatorial and raan is set to 0
 
 OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_)
     : a(a_), ecc(ecc_), inc(inc_), argPeriapsis(argPeriapsis_), raan(raan_), trueAnomaly(trueAnomaly_), mu(mu_) {
@@ -121,18 +121,22 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
     const Eigen::Vector3d h = r.cross(v);  // specific angular momentum
     const double hNorm = h.norm();
     const Eigen::Vector3d kUnit(0.0, 0.0, 1.0);
-    const Eigen::Vector3d node = kUnit.cross(h / hNorm);  // toward the ascending node, length sin(inc)
+    Eigen::Vector3d node = kUnit.cross(h / hNorm);  // toward the ascending node, length sin(inc)
+
+    // equatorial orbit: there is no node, so use the x axis. Then raan = 0 and argPeriapsis is measured from x.
+    if (node.norm() < MIN_SIN_INCLINATION) {
+        node = Eigen::Vector3d::UnitX();
+    }
+
     const Eigen::Vector3d eccVec = 1.0 / mu * (v.cross(h) - mu * r / r.norm());  // toward periapsis, length ecc
     const double ecc = eccVec.norm();
 
+    // circular orbit: there is no periapsis, so use the node. Then argPeriapsis = 0 and trueAnomaly starts there.
+    const bool isCircular = ecc < MIN_ECCENTRICITY;
+    const Eigen::Vector3d vecPeriapsis = isCircular ? node : eccVec;
+
     if (!std::isfinite(ecc) || ecc >= 1.0) {
         throw std::invalid_argument("state2OE: not an elliptical orbit (ecc >= 1), or r, v or mu is invalid");
-    }
-    if (ecc < MIN_ECCENTRICITY) {
-        throw std::invalid_argument("state2OE: circular orbit, argPeriapsis is undefined");
-    }
-    if (node.norm() < MIN_SIN_INCLINATION) {
-        throw std::invalid_argument("state2OE: equatorial orbit, raan is undefined");
     }
 
     // size
@@ -141,11 +145,12 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
 
     // orientation
     const double inc = std::atan2(std::hypot(h[0], h[1]), h[2]);  // already 0 to pi
-    const double raan = wrapTo2Pi(std::atan2(h[0], -h[1]));
-    const double argPeriapsis = wrapTo2Pi(std::atan2(eccVec.dot(h.cross(node)) / hNorm, eccVec.dot(node)));
+    const double argPeriapsis =
+        isCircular ? 0.0 : wrapTo2Pi(std::atan2(eccVec.dot(h.cross(node)) / hNorm, eccVec.dot(node)));
+    const double raan = wrapTo2Pi(std::atan2(node[1], node[0]));
 
     // position along the orbit
-    const double trueAnomaly = wrapTo2Pi(std::atan2(hNorm * r.dot(v), hNorm * hNorm - mu * r.norm()));
+    const double trueAnomaly = wrapTo2Pi(std::atan2(r.dot(h.cross(vecPeriapsis)) / hNorm, r.dot(vecPeriapsis)));
 
     return OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, mu);
 }
