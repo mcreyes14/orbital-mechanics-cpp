@@ -21,9 +21,10 @@ class OE {
     double raan;          ///< [rad] right ascension of the ascending node
     double trueAnomaly;   ///< [rad] true anomaly
     double mu;            ///< [km^3/s^2] gravitational parameter of the central body
+    double p;             ///< [km] semi-latus rectum, p > 0, calculated from a and ecc
 
     /**
-     * @brief Creates an orbit from its elements. Parameters are in the same order as the members above.
+     * @brief Creates an orbit from its elements. Parameters are in the same order as the members above, without p.
      *
      * Note: argPeriapsis comes before raan.
      *

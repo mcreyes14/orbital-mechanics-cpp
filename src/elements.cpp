@@ -12,7 +12,14 @@ static constexpr double MIN_ECCENTRICITY = 1e-10;     // [-] below this, circula
 static constexpr double MIN_SIN_INCLINATION = 1e-10;  // [-] below this, the orbit is equatorial and raan is set to 0
 
 OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_)
-    : a(a_), ecc(ecc_), inc(inc_), argPeriapsis(argPeriapsis_), raan(raan_), trueAnomaly(trueAnomaly_), mu(mu_) {
+    : a(a_),
+      ecc(ecc_),
+      inc(inc_),
+      argPeriapsis(argPeriapsis_),
+      raan(raan_),
+      trueAnomaly(trueAnomaly_),
+      mu(mu_),
+      p(a_ * (1.0 - ecc_) * (1.0 + ecc_)) {
     if (!std::isfinite(a) || a <= 0.0) {
         throw std::invalid_argument("OE: a must be positive and finite");
     }
@@ -57,21 +64,15 @@ double OE::eAnom() const {
 }
 
 Eigen::Vector3d OE::r_PQW() const {
-    const double E = eAnom();
-    const double xP = a * (std::cos(E) - ecc);
-    const double yQ = a * std::sqrt(1.0 - ecc * ecc) * std::sin(E);
+    const double rNorm = p / (1.0 + ecc * std::cos(trueAnomaly));
 
-    return Eigen::Vector3d(xP, yQ, 0.0);
+    return Eigen::Vector3d(rNorm * std::cos(trueAnomaly), rNorm * std::sin(trueAnomaly), 0.0);
 }
 
 Eigen::Vector3d OE::v_PQW() const {
-    const double E = eAnom();
-    const double n = meanMotion();
-    const double rNorm = a * (1.0 - ecc * std::cos(E));
-    const double vP = -n * a * a * std::sin(E) / rNorm;
-    const double vQ = n * a * a * std::sqrt(1.0 - ecc * ecc) * std::cos(E) / rNorm;
+    const double vScale = std::sqrt(mu / p);  // [km/s] equivalent to mu / h
 
-    return Eigen::Vector3d(vP, vQ, 0.0);
+    return Eigen::Vector3d(-vScale * std::sin(trueAnomaly), vScale * (ecc + std::cos(trueAnomaly)), 0.0);
 }
 
 // Direction cosine matrix R_n(theta) for axis n = 1, 2 or 3, with theta in radians.
