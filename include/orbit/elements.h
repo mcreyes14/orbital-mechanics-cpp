@@ -133,7 +133,7 @@ double wrapTo2Pi(double angle);
  * @param mu  [km^3/s^2] gravitational parameter of the body
  * @return    elements at this instant, with raan, argPeriapsis and trueAnomaly from 0 to 2*pi
  *            Undefined angles are set to 0.0, as in SPICE's oscelt_c:
- *            - equatorial (sin(inc) < 1e-10): raan = 0.0, and arPeriapsis measured from X axis
+ *            - equatorial (sin(inc) < 1e-10): raan = 0.0, and argPeriapsis measured from X axis
  *            - circular (ecc < 1e-10): argPeriapsis = 0.0, and trueAnomaly measured from ascending node
  *            - both: raan = argPeriapsis = 0.0, trueAnomaly measured from X axis
  * @throws std::invalid_argument if the orbit is not elliptical (ecc >= 1), or r, v or mu is invalid
