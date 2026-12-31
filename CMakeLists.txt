@@ -18,6 +18,7 @@ add_library(orbit STATIC
     src/elements.cpp
     src/forces.cpp
     src/propagator.cpp
+    src/two_body.cpp
 )
 add_library(orbit::orbit ALIAS orbit)
 

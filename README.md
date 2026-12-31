@@ -177,11 +177,12 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 
 | Path | Contents |
 |---|---|
-| `include/orbit/elements.h` | The `OE` class, `state2OE`, `solveKepler`, `deg2rad`, `wrapTo2Pi` |
+| `include/orbit/elements.h` | The `OE` class, `state2OE`, `deg2rad`, `wrapTo2Pi` |
 | `include/orbit/constants.h` | The `GravityModel` struct, `earthEGM96` and `earthTSB` |
 | `include/orbit/body_constants.h` | GM values from SPICE kernels: `loadKernel`, `bodyGM` |
 | `include/orbit/forces.h` | Accelerations (two-body, J2, drag) and the two-body gradient |
 | `include/orbit/state.h` | The `State` type: position and velocity |
+| `include/orbit/two_body.h` | Kepler's problem: `solveKepler`, `propagateKepler` |
 | `include/orbit/propagator.h` | `propagateRKF78`, `propagateRKF78Path`, `propagateRKF78STM` |
 | `src/` | Library code for the headers above, except `constants.h` and `state.h`|
 | `apps/elements_csv.cpp` | Writes the elements of an orbit with J2 to a CSV file |

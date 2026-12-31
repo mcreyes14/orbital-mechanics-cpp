@@ -11,6 +11,7 @@
 #include "check.h"
 #include "orbit/elements.h"
 #include "orbit/propagator.h"
+#include "orbit/two_body.h"
 #include "test_orbits.h"
 
 using namespace orbit;
@@ -36,7 +37,7 @@ void testTwoBody() {
 
     const State sEnd = propagateRKF78(s0, mu, Re, 0.0, tEnd);
 
-    const OE oeEnd = oe.propagateKepler(tEnd);
+    const OE oeEnd = propagateKepler(oe, tEnd);
 
     const Eigen::Vector3d rNum = sEnd.head<3>();
     const Eigen::Vector3d rKep = oeEnd.r_ECI();
@@ -59,7 +60,7 @@ void testTwoBody() {
 // Same as testTwoBody, but going backward in time from the same initial state
 static void testBackwardTwoBody() {
     const State sEnd = propagateRKF78(testState(), mu, Re, 0.0, -tEnd);
-    const OE oeEnd = testOrbit().propagateKepler(-tEnd);
+    const OE oeEnd = propagateKepler(testOrbit(), -tEnd);
 
     const double rErr = (sEnd.head<3>() - oeEnd.r_ECI()).norm();  // [km]
     const double vErr = (sEnd.tail<3>() - oeEnd.v_ECI()).norm();  // [km/s]
@@ -148,7 +149,7 @@ static void checkPath(const std::string& name, double tEndPath) {
         const double tExpected = i * signedDt;  // [s] the first point is at t = 0
         maxTimeErr = std::max(maxTimeErr, std::abs(path.t[i] - tExpected));
 
-        const Eigen::Vector3d rKep = oe.propagateKepler(path.t[i]).r_ECI();
+        const Eigen::Vector3d rKep = propagateKepler(oe, path.t[i]).r_ECI();
         const double err = (path.s[i].head<3>() - rKep).norm();
         if (!std::isfinite(err)) {
             maxErr = err;  // keep the NaN or infinity, so check() fails

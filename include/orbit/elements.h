@@ -77,18 +77,6 @@ class OE {
     double angMom() const;
 
     /**
-     * @brief Two-body propagation with Kepler's equation: M = M0 + n * t. Only trueAnomaly changes.
-     *
-     * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
-     *
-     * @param t  [s] time from this orbit's current position, negative to go backward
-     * @return   elements after t, with trueAnomaly from -pi to pi (not wrapped to 0 to 2*pi)
-     * @throws std::invalid_argument if t is not finite
-     * @throws std::runtime_error if solveKepler does not converge
-     */
-    OE propagateKepler(double t) const;
-
-    /**
      * @brief Position: r_ECI = R3(-raan) * R1(-inc) * R3(-argPeriapsis) * r_PQW.
      *
      * PQW is the perifocal frame: P points to periapsis and W along the angular momentum.
@@ -128,20 +116,6 @@ double deg2rad(double deg);
  * @return       [rad] equivalent angle, from 0 to 2*pi
  */
 double wrapTo2Pi(double angle);
-
-/**
- * @brief Solves Kepler's equation, M = E - ecc * sin(E), for E with Newton's method.
- *
- * Stops when the correction to E is below 1e-12 rad.
- * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
- *
- * @param M    [rad] mean anomaly, already wrapped to 0 to 2*pi (see wrapTo2Pi)
- * @param ecc  [-] eccentricity, 0 <= ecc < 1
- * @return     [rad] eccentric anomaly E
- * @throws std::invalid_argument if M is not finite or ecc is outside [0, 1)
- * @throws std::runtime_error if it does not converge
- */
-double solveKepler(double M, double ecc);
 
 /**
  * @brief Orbital elements from position and velocity.
