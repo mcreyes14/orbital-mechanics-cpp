@@ -20,14 +20,19 @@ OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, 
       trueAnomaly(trueAnomaly_),
       mu(mu_),
       p(a_ * (1.0 - ecc_) * (1.0 + ecc_)) {
-    if (!std::isfinite(a) || a <= 0.0) {
-        throw std::invalid_argument("OE: a must be positive and finite");
+    if (!std::isfinite(ecc) || ecc < 0.0 || ecc == 1.0) {
+        throw std::invalid_argument("OE: ecc must be finite, not negative and not 1 (parabola)");
     }
-    if (!std::isfinite(ecc) || ecc < 0.0 || ecc >= 1.0) {
-        throw std::invalid_argument("OE: ecc must be in [0, 1)");
+    const bool isEllipse = ecc < 1.0;
+    if (!std::isfinite(a) || (isEllipse && a <= 0.0) || (!isEllipse && a >= 0.0)) {
+        throw std::invalid_argument("OE: a must be finite, positive for an ellipse and negative for a hyperbola");
     }
     if (!std::isfinite(inc) || !std::isfinite(argPeriapsis) || !std::isfinite(raan) || !std::isfinite(trueAnomaly)) {
         throw std::invalid_argument("OE: angles must be finite");
+    }
+    // r = p / (1 + ecc * cos(trueAnomaly)) must be positive. It is infinite at the asymptote of a hyperbola.
+    if (1.0 + ecc * std::cos(trueAnomaly) <= 0.0) {
+        throw std::invalid_argument("OE: trueAnomaly is at or beyond the asymptote of the hyperbola");
     }
     if (!std::isfinite(mu) || mu <= 0.0) {
         throw std::invalid_argument("OE: mu must be positive and finite");
@@ -48,6 +53,9 @@ double wrapTo2Pi(double angle) {
 }
 
 double OE::period() const {
+    if (ecc >= 1.0) {
+        throw std::invalid_argument("OE::period: only an ellipse has a period");
+    }
     return 2.0 * std::numbers::pi * std::sqrt(a * a * a / mu);
 }
 
@@ -60,6 +68,9 @@ double OE::meanMotion() const {
 }
 
 double OE::eAnom() const {
+    if (ecc >= 1.0) {
+        throw std::invalid_argument("OE::eAnom: only an ellipse has an eccentric anomaly");
+    }
     return 2.0 * std::atan(std::sqrt((1.0 - ecc) / (1.0 + ecc)) * std::tan(trueAnomaly / 2.0));
 }
 

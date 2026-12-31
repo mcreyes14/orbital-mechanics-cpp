@@ -40,3 +40,19 @@ inline orbit::OE testOrbit2() {
 
     return orbit::OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, testGravity.mu);
 }
+
+/**
+ * @brief Hyperbola with its periapsis at 8000 km, and the same angles as testOrbit.
+ *
+ * @return  elements in km and rad, with mu from testGravity
+ */
+inline orbit::OE testHyperbolicOrbit() {
+    const double a = -20000.0;                         // [km]
+    const double ecc = 1.4;                            // [-]
+    const double inc = orbit::deg2rad(50.0);           // [rad]
+    const double argPeriapsis = orbit::deg2rad(30.0);  // [rad]
+    const double raan = orbit::deg2rad(40.0);          // [rad]
+    const double trueAnomaly = orbit::deg2rad(50.0);   // [rad]
+
+    return orbit::OE(a, ecc, inc, argPeriapsis, raan, trueAnomaly, testGravity.mu);
+}

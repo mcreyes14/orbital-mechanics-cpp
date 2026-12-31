@@ -7,15 +7,15 @@
 namespace orbit {
 
 /**
- * @brief Classical orbital elements of an elliptical two-body orbit, with the mu they were defined with.
+ * @brief Classical orbital elements of a two-body orbit, with the mu they were defined with.
  *
  * Units are km and s here, but any consistent set works. Angles are always in radians.
  * ECI is an Earth-centered inertial frame with z along the north pole.
  */
 class OE {
   public:
-    double a;             ///< [km] semi-major axis, a > 0
-    double ecc;           ///< [-] eccentricity, 0 <= ecc < 1
+    double a;             ///< [km] semi-major axis, a > 0 for ellipse or a < 0 for hyperbola
+    double ecc;           ///< [-] eccentricity, 0 <= ecc < 1 for ellipse or ecc > 1 for hyperbola
     double inc;           ///< [rad] inclination
     double argPeriapsis;  ///< [rad] argument of periapsis
     double raan;          ///< [rad] right ascension of the ascending node
@@ -28,7 +28,8 @@ class OE {
      *
      * Note: argPeriapsis comes before raan.
      *
-     * @throws std::invalid_argument if a <= 0, ecc is outside [0, 1), mu <= 0, or any value is NaN or infinite
+     * @throws std::invalid_argument if a <= 0 for ellipses or a >= 0 for hyperbolas, ecc < 0, ecc = 1 (parabola),
+     * trueAnomaly is at or beyond asymptote of hyperbola, mu <= 0, or any value is NaN or infinite
      */
     OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_);
 
@@ -38,6 +39,8 @@ class OE {
      * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 2.
      *
      * @return  [s] time to complete one orbit
+     *
+     * @throws std::invalid_argument if ecc >= 1 (not an elliptical orbit)
      */
     double period() const;
 
@@ -46,7 +49,7 @@ class OE {
      *
      * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 2.
      *
-     * @return  [km^2/s^2] energy per unit mass, negative for an elliptical orbit
+     * @return  [km^2/s^2] energy per unit mass, negative for ellipse and positive for hyperbola
      */
     double orbitEnergy() const;
 
@@ -56,6 +59,8 @@ class OE {
      * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
      *
      * @return  [rad/s] average angular rate over one orbit
+     *
+     * @throws std::invalid_argument if ecc >= 1 (not an elliptical orbit)
      */
     double meanMotion() const;
 
@@ -65,6 +70,8 @@ class OE {
      * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
      *
      * @return  [rad] eccentric anomaly E, from -pi to pi (not wrapped to 0 to 2*pi)
+     *
+     * @throws std::invalid_argument if ecc >= 1 (not an elliptical orbit)
      */
     double eAnom() const;
 

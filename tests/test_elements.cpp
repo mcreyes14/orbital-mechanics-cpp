@@ -56,6 +56,35 @@ static void testSpecialCases() {
     checkRoundTrip("circular equatorial", circularEquatorial);
 }
 
+// Position and velocity of a hyperbola must give back the energy and angular momentum of its elements
+static void testHyperbola() {
+    const OE oe = testHyperbolicOrbit();
+    const Eigen::Vector3d r = oe.r_ECI();
+    const Eigen::Vector3d v = oe.v_ECI();
+
+    // energy is the difference of two larger terms, so its rounding error is relative to them, not to the result
+    const double kinetic = 0.5 * v.squaredNorm();      // [km^2/s^2]
+    const double energy = kinetic - oe.mu / r.norm();  // [km^2/s^2]
+    check("hyperbola energy", (energy - oe.orbitEnergy()) / kinetic, ROUND_OFF_TOL);
+
+    const double hExpected = std::sqrt(oe.mu * oe.a * (1.0 - oe.ecc * oe.ecc));  // [km^2/s]
+    const double h = r.cross(v).norm();                                          // [km^2/s]
+    check("hyperbola angular momentum", (h - hExpected) / hExpected, ROUND_OFF_TOL);
+}
+
+// A hyperbola must reject what only an ellipse has, and elements that are not possible
+static void testHyperbolaRejects() {
+    const OE ok = testHyperbolicOrbit();
+
+    checkThrows<std::invalid_argument>("hyperbola period", [&] { ok.period(); });
+    checkThrows<std::invalid_argument>("hyperbola mean motion", [&] { ok.meanMotion(); });
+    checkThrows<std::invalid_argument>("hyperbola eccentric anomaly", [&] { ok.eAnom(); });
+    checkThrows<std::invalid_argument>(
+        "hyperbola positive a", [&] { OE(-ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
+    checkThrows<std::invalid_argument>(
+        "hyperbola past asymptote", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, deg2rad(150), ok.mu); });
+}
+
 // The OE constructor must reject a NaN in any of the four angles. All the other inputs are valid.
 static void testRejectsNanAngles() {
     constexpr double nan = std::numeric_limits<double>::quiet_NaN();
@@ -104,6 +133,8 @@ int main() {
     testRejectsNanAngles();
     testRejectsBadSize();
     testState2OERejects();
+    testHyperbola();
+    testHyperbolaRejects();
 
     return failures > 0 ? 1 : 0;
 }
