@@ -11,7 +11,8 @@ namespace orbit {
 
 static constexpr double MIN_ECCENTRICITY = 1e-10;     // [-] below this, circular orbit and argPeriapsis set to 0
 static constexpr double MIN_SIN_INCLINATION = 1e-10;  // [-] below this, the orbit is equatorial and raan is set to 0
-static constexpr double PARABOLA_TOLERANCE = 1e-10;   // [-] if ecc is close to 1, orbit is parabola and set ecc to 1.0
+static constexpr double PARABOLA_TOLERANCE = 1e-10;   // [-] if |2 - r * v^2 / mu| is smaller, ecc is set to 1
+static constexpr double MIN_P_OVER_R = 1e-10;         // [-] if p / r is smaller, the orbit is almost a straight line
 
 OE::OE(double a_, double ecc_, double inc_, double argPeriapsis_, double raan_, double trueAnomaly_, double mu_)
     : OE(a_, a_ * (1.0 - ecc_) * (1.0 + ecc_), ecc_, inc_, argPeriapsis_, raan_, trueAnomaly_, mu_) {}
@@ -141,9 +142,26 @@ double OE::angMom() const {
 }
 
 OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
+    if (!r.allFinite() || !v.allFinite()) {
+        throw std::invalid_argument("state2OE: r and v must be finite");
+    }
+    if (!std::isfinite(mu) || mu <= 0.0) {
+        throw std::invalid_argument("state2OE: mu must be positive and finite");
+    }
+    const double rNorm = r.norm();
+    if (rNorm == 0.0) {
+        throw std::invalid_argument("state2OE: r must not be zero");
+    }
+
     // vectors that define the orbit, all in ECI
     const Eigen::Vector3d h = r.cross(v);  // specific angular momentum
     const double hNorm = h.norm();
+
+    const double p = hNorm * hNorm / mu;  // semi-latus rectum
+    if (p < MIN_P_OVER_R * rNorm) {
+        throw std::invalid_argument("state2OE: v is zero or almost parallel to r, so there is no orbit plane");
+    }
+
     const Eigen::Vector3d kUnit(0.0, 0.0, 1.0);
     Eigen::Vector3d node = kUnit.cross(h / hNorm);  // toward the ascending node, length sin(inc)
 
@@ -155,19 +173,13 @@ OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu) {
     const Eigen::Vector3d eccVec = 1.0 / mu * (v.cross(h) - mu * r / r.norm());  // toward periapsis, length ecc
     const double eccNorm = eccVec.norm();
 
-    const bool isParabola = std::abs(eccNorm - 1.0) < PARABOLA_TOLERANCE;
+    // the energy is 0 only for a parabola, but ecc is also close to 1 if the orbit is almost a straight line
+    const bool isParabola = std::abs(2.0 - rNorm * v.squaredNorm() / mu) < PARABOLA_TOLERANCE;
     const double ecc = isParabola ? 1.0 : eccNorm;
 
     // circular orbit: there is no periapsis, so use the node. Then argPeriapsis = 0 and trueAnomaly starts there.
     const bool isCircular = ecc < MIN_ECCENTRICITY;
     const Eigen::Vector3d vecPeriapsis = isCircular ? node : eccVec;
-
-    if (!std::isfinite(ecc)) {
-        throw std::invalid_argument("state2OE: r, v or mu is invalid");
-    }
-
-    // size
-    const double p = hNorm * hNorm / mu;  // semi-latus rectum
 
     // orientation
     const double inc = std::atan2(std::hypot(h[0], h[1]), h[2]);  // already 0 to pi

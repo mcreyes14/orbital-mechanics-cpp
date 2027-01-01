@@ -164,8 +164,9 @@ double wrapTo2Pi(double angle);
  *            - equatorial (sin(inc) < 1e-10): raan = 0.0, and argPeriapsis measured from X axis
  *            - circular (ecc < 1e-10): argPeriapsis = 0.0, and trueAnomaly measured from ascending node
  *            - both: raan = argPeriapsis = 0.0, trueAnomaly measured from X axis
- *            parabola (ecc within 1e-10 of 1): ecc = 1 and a is infinite
- * @throws std::invalid_argument if r, v or mu is invalid, or r and v are parallel (no orbit plane)
+ *            If |2 - |r| * |v|^2 / mu| < 1e-10 (energy almost 0), it is a parabola: ecc = 1 and a is infinite.
+ * @throws std::invalid_argument if r or v is NaN or infinite, mu is not positive and finite, r is zero, or the orbit is
+ *         almost a straight line (p / |r| < 1e-10), which includes v = 0 and v parallel to r
  */
 OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu);
 

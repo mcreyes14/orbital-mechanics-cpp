@@ -92,7 +92,7 @@ static void testHyperbolaRejects() {
         "hyperbola past asymptote", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, deg2rad(150), ok.mu); });
 }
 
-// state2OE must set ecc to exactly 1 inside the parabola tolerance (1e-10), and must not change it outside
+// state2OE must set ecc to exactly 1 if the energy is inside the parabola tolerance (1e-10), and not change it outside
 static void testParabolaTolerance() {
     const OE ok = testParabolicOrbit();
 
@@ -103,6 +103,11 @@ static void testParabolaTolerance() {
     const OE outside = OE::fromP(ok.p, 1.0 + 1e-9, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
     const OE outsideBack = state2OE(outside.r_ECI(), outside.v_ECI(), ok.mu);
     check("ecc outside parabola tolerance", outsideBack.ecc - outside.ecc, ROUND_OFF_TOL);
+
+    // the same ecc as "inside", but far from periapsis, where r is larger and the energy term is above the tolerance
+    const OE far = OE::fromP(ok.p, 1.0 + 1e-11, ok.inc, ok.argPeriapsis, ok.raan, deg2rad(175.0), ok.mu);
+    const OE farBack = state2OE(far.r_ECI(), far.v_ECI(), ok.mu);
+    check("ecc far from periapsis", farBack.ecc - far.ecc, ROUND_OFF_TOL);
 }
 
 // fromP must calculate the same semi-major axis that the constructor was given
@@ -178,16 +183,22 @@ static void testRejectsBadSize() {
                                        [&] { OE(ok.a, 1.0, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
 }
 
-// state2OE must reject an invalid position. The states are calculated before the check, so that only an error from
-// state2OE can pass it.
+// state2OE must reject values that are NaN or zero, and a velocity parallel to the position. The states are calculated
+// before each check, so that only an error from state2OE can pass it.
 static void testState2OERejects() {
     constexpr double nan = std::numeric_limits<double>::quiet_NaN();
     const OE ok = testOrbit();
     const Eigen::Vector3d r = ok.r_ECI();
     const Eigen::Vector3d rInvalid(nan, r[1], r[2]);
+    const Eigen::Vector3d zero = Eigen::Vector3d::Zero();
     const Eigen::Vector3d v = ok.v_ECI();
 
     checkThrows<std::invalid_argument>("NaN position", [&] { state2OE(rInvalid, v, ok.mu); });
+    checkThrows<std::invalid_argument>("NaN velocity", [&] { state2OE(r, rInvalid, ok.mu); });
+    checkThrows<std::invalid_argument>("Zero mu", [&] { state2OE(r, v, 0.0); });
+    checkThrows<std::invalid_argument>("Zero position", [&] { state2OE(zero, v, ok.mu); });
+    checkThrows<std::invalid_argument>("Zero velocity", [&] { state2OE(r, zero, ok.mu); });
+    checkThrows<std::invalid_argument>("v parallel to r", [&] { state2OE(r, r / 1000.0, ok.mu); });
 }
 
 int main() {
