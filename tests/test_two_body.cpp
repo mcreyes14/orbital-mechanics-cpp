@@ -95,6 +95,9 @@ static void testParabolic() {
     checkParabolic("parabolic: M = 1e-3", 1e-3);
     checkParabolic("parabolic: M = 10000", 10000.0);
     checkParabolic("parabolic: M = -10000", -10000.0);
+    checkParabolic("parabolic: M = -1e-3", -1e-3);
+    // At a true anomaly of 90 deg, B = tan(45 deg) = 1, so M = 1/2 + 1/6 = 2/3
+    check("parabolic: 90 deg", solveKeplerParabolic(2.0 / 3.0) - 1.0, ANOMALY_TOL);
 }
 
 // M must be finite

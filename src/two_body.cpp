@@ -10,6 +10,8 @@ static constexpr double KEPLER_TOLERANCE = 1e-12;       // [rad] stop when the N
 static constexpr double HYPERBOLIC_GUESS_MARGIN = 2.0;  // [rad] H is at most this far above asinh(|M| / ecc)
 static constexpr int KEPLER_MAX_ITERATIONS = 1000;      // [-] give up after this many Newton steps
 static constexpr double HIGH_ECCENTRICITY = 0.8;        // [-] above this, Newton starts from E = pi instead of E = M
+static constexpr double STUMPFF_SERIES_LIMIT = 1.0;     // [-] for smaller |z|, the formulas lose precision
+static constexpr int STUMPFF_SERIES_TERMS = 9;          // [-] full double precision for the series up to |z| = 1
 
 double solveKepler(double M, double ecc) {
     if (!std::isfinite(M)) {
@@ -62,6 +64,50 @@ double solveKeplerParabolic(double M) {
 
     // Exact solution of Barker's equation, accurate for both signs of M
     return 2.0 * std::sinh(std::asinh(3.0 * M) / 3.0);
+}
+
+double stumpffC(double z) {
+    if (!std::isfinite(z)) {
+        throw std::invalid_argument("stumpffC: z must be finite");
+    }
+
+    // Near z = 0 the formulas below lose precision, and at z = 0 they are 0 / 0
+    if (std::abs(z) < STUMPFF_SERIES_LIMIT) {
+        double term = 1.0 / 2.0;
+        double sum = term;
+        for (int k = 1; k < STUMPFF_SERIES_TERMS; k++) {
+            term *= -z / ((2.0 * k + 1.0) * (2.0 * k + 2.0));
+            sum += term;
+        }
+        return sum;
+    }
+
+    if (z > 0.0) {
+        return (1.0 - std::cos(std::sqrt(z))) / z;
+    }
+    return (std::cosh(std::sqrt(-z)) - 1.0) / -z;
+}
+
+double stumpffS(double z) {
+    if (!std::isfinite(z)) {
+        throw std::invalid_argument("stumpffS: z must be finite");
+    }
+
+    // Near z = 0 the formulas below lose precision, and at z = 0 they are 0 / 0
+    if (std::abs(z) < STUMPFF_SERIES_LIMIT) {
+        double term = 1.0 / 6.0;
+        double sum = term;
+        for (int k = 1; k < STUMPFF_SERIES_TERMS; k++) {
+            term *= -z / ((2.0 * k + 2.0) * (2.0 * k + 3.0));
+            sum += term;
+        }
+        return sum;
+    }
+
+    if (z > 0.0) {
+        return (std::sqrt(z) - std::sin(std::sqrt(z))) / std::pow(std::sqrt(z), 3.0);
+    }
+    return (std::sinh(std::sqrt(-z)) - std::sqrt(-z)) / std::pow(std::sqrt(-z), 3.0);
 }
 
 OE propagateKepler(const OE& oe, double t) {

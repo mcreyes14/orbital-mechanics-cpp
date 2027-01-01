@@ -50,6 +50,38 @@ double solveKeplerHyperbolic(double M, double ecc);
 double solveKeplerParabolic(double M);
 
 /**
+ * @brief Stumpff function C(z), used by the universal Kepler equation.
+ *
+ *   z > 0 (ellipse):    C = (1 - cos(sqrt(z))) / z
+ *   z < 0 (hyperbola):  C = (cosh(sqrt(-z)) - 1) / (-z)
+ *   any z:              C = 1/2! - z/4! + z^2/6! - ...
+ *
+ * Uses the series for |z| < 1, as SPICE's STMP03 does, because the formulas lose precision near z = 0.
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
+ *
+ * @param z  [-] X^2 / a, with X the universal anomaly and a the semi-major axis
+ * @return   [-] C(z), which is 1/2 at z = 0. Infinite if z is below about -5e5
+ * @throws std::invalid_argument if z is not finite
+ */
+double stumpffC(double z);
+
+/**
+ * @brief Stumpff function S(z), used by the universal Kepler equation.
+ *
+ *   z > 0 (ellipse):    S = (sqrt(z) - sin(sqrt(z))) / sqrt(z)^3
+ *   z < 0 (hyperbola):  S = (sinh(sqrt(-z)) - sqrt(-z)) / sqrt(-z)^3
+ *   any z:              S = 1/3! - z/5! + z^2/7! - ...
+ *
+ * Uses the series for |z| < 1, as SPICE's STMP03 does, because the formulas lose precision near z = 0.
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
+ *
+ * @param z  [-] X^2 / a, with X the universal anomaly and a the semi-major axis
+ * @return   [-] S(z), which is 1/6 at z = 0. Infinite if z is below about -5e5
+ * @throws std::invalid_argument if z is not finite
+ */
+double stumpffS(double z);
+
+/**
  * @brief Two-body propagation with Kepler's equation: M = M0 + n * t. Only trueAnomaly changes.
  *
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
