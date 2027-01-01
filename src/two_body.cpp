@@ -55,6 +55,15 @@ double solveKeplerHyperbolic(double M, double ecc) {
     throw std::runtime_error("solveKeplerHyperbolic: did not converge");
 }
 
+double solveKeplerParabolic(double M) {
+    if (!std::isfinite(M)) {
+        throw std::invalid_argument("solveKeplerParabolic: M must be finite");
+    }
+
+    // Exact solution of Barker's equation, accurate for both signs of M
+    return 2.0 * std::sinh(std::asinh(3.0 * M) / 3.0);
+}
+
 OE propagateKepler(const OE& oe, double t) {
     const double E0 = oe.eAnom();
     const double M0 = E0 - oe.ecc * std::sin(E0);

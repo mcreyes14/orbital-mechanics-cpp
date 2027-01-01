@@ -36,6 +36,20 @@ double solveKepler(double M, double ecc);
 double solveKeplerHyperbolic(double M, double ecc);
 
 /**
+ * @brief Solves Barker's equation, M = B / 2 + B^3 / 6, for B. It is Kepler's equation for a parabola (ecc = 1).
+ *
+ * Exact solution, without iterations: B = 2 * sinh(asinh(3 * M) / 3).
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3, for the equation. The solution comes from
+ * sinh(3 * x) = 3 * sinh(x) + 4 * sinh(x)^3, with B = 2 * sinh(x).
+ *
+ * @param M  [rad] parabolic mean anomaly, sqrt(mu / p^3) * t, with t from periapsis. Negative before periapsis.
+ *           Some sources (Vallado) use twice this value.
+ * @return   [-] parabolic anomaly B = tan(trueAnomaly / 2), with the same sign as M. Infinite if |M| is above 6e307
+ * @throws std::invalid_argument if M is not finite
+ */
+double solveKeplerParabolic(double M);
+
+/**
  * @brief Two-body propagation with Kepler's equation: M = M0 + n * t. Only trueAnomaly changes.
  *
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
