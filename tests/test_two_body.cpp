@@ -10,7 +10,7 @@
 
 using namespace orbit;
 
-static constexpr double ANOMALY_TOL = 1e-12;  // [rad] error allowed in E or H, same as KEPLER_TOLERANCE in two_body.cpp
+static constexpr double ANOMALY_TOL = 1e-12;  // error allowed in E, H [rad] or B [-], same as KEPLER_TOLERANCE
 
 // Solves for H, then calculates M from it and compares it with the original
 static void checkHyperbolic(const std::string& name, double M, double ecc) {
@@ -81,11 +81,38 @@ static void testEllipticRejects() {
     checkThrows<std::invalid_argument>("elliptic: ecc is NaN", [&] { solveKepler(M, nan); });
 }
 
+// Solves for B, then calculates M from it and compares it with the original
+static void checkParabolic(const std::string& name, double M) {
+    const double B = solveKeplerParabolic(M);
+    const double backM = B / 2.0 + B * B * B / 6.0;
+    const double tol = ANOMALY_TOL * (1.0 + B * B) / 2.0;  // [rad] error in B times dM/dB
+
+    check(name, backM - M, tol);
+}
+
+static void testParabolic() {
+    checkParabolic("parabolic: M = 0.0", 0.0);
+    checkParabolic("parabolic: M = 1e-3", 1e-3);
+    checkParabolic("parabolic: M = 10000", 10000.0);
+    checkParabolic("parabolic: M = -10000", -10000.0);
+}
+
+// M must be finite
+static void testParabolicRejects() {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+
+    checkThrows<std::invalid_argument>("parabolic: M is NaN", [&] { solveKeplerParabolic(nan); });
+    checkThrows<std::invalid_argument>("parabolic: M is inf", [&] { solveKeplerParabolic(infinity); });
+}
+
 int main() {
     testHyperbolic();
     testHyperbolaRejects();
     testElliptic();
     testEllipticRejects();
+    testParabolic();
+    testParabolicRejects();
 
     return failures > 0 ? 1 : 0;
 }

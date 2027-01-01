@@ -157,12 +157,13 @@ The tests compare the library with independent answers and with quantities that 
 | Two-body velocity, forward and backward | Kepler's equation | 2.7e-9 km/s | 2.7e-8 km/s |
 | Kepler's equation, `ecc` from 0 to 0.99 | `M` calculated back from the solution | 1.5e-17 rad | 1e-12 rad in `E` |
 | Hyperbolic Kepler equation, `M` from -1000 to 1000 rad | `M` calculated back from the solution | 3.6e-15 rad | 1e-12 rad in `H` |
+| Barker's equation (parabola), `M` from -10000 to 10000 rad | `M` calculated back from the solution | 3.6e-12 rad | 1e-12 in `B` |
 | Energy with J2 | Its initial value, because J2 conserves it | 3.8e-12 [-] | 3.8e-11 [-] |
 | Angular momentum with J2, z component | Its initial value, because J2 conserves it | 1.9e-12 [-] | 1.9e-11 [-] |
 | Two-body STM over 10,000 s, forward and backward | Central finite differences | 3.4e-8 [-] | 3.4e-7 [-] |
 | GM of Earth and the Moon, from the SPICE kernel | [JPL's published DE440 values](https://ssd.jpl.nasa.gov/astro_par.html) | 4.6e-7 km^3/s^2 | 5e-7 km^3/s^2 |
 
-Errors marked [-] are relative. Each error is the largest one measured, and can change slightly with the compiler. The propagation and STM tolerances are about 10 times the measured error, so a test fails if the accuracy gets clearly worse. The GM tolerance is half of the last digit that JPL publishes. The tolerance for both Kepler equations is the solver's own, converted from `E` or `H` to `M` in each check.
+Errors marked [-] are relative. Each error is the largest one measured, and can change slightly with the compiler. The propagation and STM tolerances are about 10 times the measured error, so a test fails if the accuracy gets clearly worse. The GM tolerance is half of the last digit that JPL publishes. The tolerance for the three Kepler equations is for the anomaly (`E`, `H` or `B`), and each check converts it to `M`.
 
 ## Units and limits
 
@@ -185,7 +186,7 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 | `include/orbit/body_constants.h` | GM values from SPICE kernels: `loadKernel`, `bodyGM` |
 | `include/orbit/forces.h` | Accelerations (two-body, J2, drag) and the two-body gradient |
 | `include/orbit/state.h` | The `State` type: position and velocity |
-| `include/orbit/two_body.h` | Kepler's problem: `solveKepler`, `solveKeplerHyperbolic`, `propagateKepler` |
+| `include/orbit/two_body.h` | Kepler's problem: `solveKepler`, `solveKeplerHyperbolic`, `solveKeplerParabolic`, `propagateKepler` |
 | `include/orbit/propagator.h` | `propagateRKF78`, `propagateRKF78Path`, `propagateRKF78STM` |
 | `src/` | Library code for the headers above, except `constants.h` and `state.h`|
 | `apps/elements_csv.cpp` | Writes the elements of an orbit with J2 to a CSV file |
