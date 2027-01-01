@@ -21,6 +21,21 @@ namespace orbit {
 double solveKepler(double M, double ecc);
 
 /**
+ * @brief Solves the hyperbolic Kepler equation, M = ecc * sinh(H) - H, for H with Newton's method.
+ *
+ * Stops when the correction to H is below 1e-12 rad. If ecc - 1 is below about 1e-8, rounding error in H can be larger
+ * than that (up to about 1e-10 rad for ecc - 1 = 1e-12).
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3. First guess from Basilisk's N2H.
+ *
+ * @param M    [rad] hyperbolic mean anomaly, negative before periapsis. Never wrapped, because the orbit doesn't repeat
+ * @param ecc  [-] eccentricity, ecc > 1
+ * @return     [rad] hyperbolic anomaly H, with the same sign as M
+ * @throws std::invalid_argument if M is not finite, or ecc is not finite or not greater than 1
+ * @throws std::runtime_error if it does not converge, which includes overflow for |M| above about 1e307
+ */
+double solveKeplerHyperbolic(double M, double ecc);
+
+/**
  * @brief Two-body propagation with Kepler's equation: M = M0 + n * t. Only trueAnomaly changes.
  *
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
