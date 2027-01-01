@@ -11,6 +11,7 @@
 using namespace orbit;
 
 static constexpr double ANOMALY_TOL = 1e-12;  // error allowed in E, H [rad] or B [-], same as KEPLER_TOLERANCE
+static constexpr double STUMPFF_TOL = 1e-14;  // [-] error allowed in C(z) or S(z), a margin over rounding (1e-16)
 
 // Solves for H, then calculates M from it and compares it with the original
 static void checkHyperbolic(const std::string& name, double M, double ecc) {
@@ -109,6 +110,40 @@ static void testParabolicRejects() {
     checkThrows<std::invalid_argument>("parabolic: M is inf", [&] { solveKeplerParabolic(infinity); });
 }
 
+static void testStumpff() {
+    const double pi2 = std::numbers::pi * std::numbers::pi;
+
+    check("stumpff: C(0)", stumpffC(0.0) - 0.5, STUMPFF_TOL);
+    check("stumpff: S(0)", stumpffS(0.0) - 1.0 / 6.0, STUMPFF_TOL);
+
+    // Very close to 0, the first two terms of the series are enough. The formulas would lose precision here.
+    check("stumpff: C(1e-8)", stumpffC(1e-8) - (0.5 - 1e-8 / 24.0), STUMPFF_TOL);
+    check("stumpff: S(1e-8)", stumpffS(1e-8) - (1.0 / 6.0 - 1e-8 / 120.0), STUMPFF_TOL);
+
+    // |z| < 1 uses the series, so compare it with the formulas, where sqrt(0.81) = 0.9
+    check("stumpff: C(0.81)", stumpffC(0.81) - (1.0 - std::cos(0.9)) / 0.81, STUMPFF_TOL);
+    check("stumpff: S(0.81)", stumpffS(0.81) - (0.9 - std::sin(0.9)) / (0.9 * 0.9 * 0.9), STUMPFF_TOL);
+    check("stumpff: C(-0.81)", stumpffC(-0.81) - (std::cosh(0.9) - 1.0) / 0.81, STUMPFF_TOL);
+    check("stumpff: S(-0.81)", stumpffS(-0.81) - (std::sinh(0.9) - 0.9) / (0.9 * 0.9 * 0.9), STUMPFF_TOL);
+
+    // |z| >= 1 uses the formulas. At z = pi^2, cos(pi) = -1 and sin(pi) = 0.
+    check("stumpff: C(pi^2)", stumpffC(pi2) - 2.0 / pi2, STUMPFF_TOL);
+    check("stumpff: S(pi^2)", stumpffS(pi2) - 1.0 / pi2, STUMPFF_TOL);
+    check("stumpff: C(-1)", stumpffC(-1.0) - (std::cosh(1.0) - 1.0), STUMPFF_TOL);
+    check("stumpff: S(-1)", stumpffS(-1.0) - (std::sinh(1.0) - 1.0), STUMPFF_TOL);
+}
+
+// z must be finite
+static void testStumpffRejects() {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+
+    checkThrows<std::invalid_argument>("stumpff: C(NaN)", [&] { stumpffC(nan); });
+    checkThrows<std::invalid_argument>("stumpff: C(inf)", [&] { stumpffC(infinity); });
+    checkThrows<std::invalid_argument>("stumpff: S(NaN)", [&] { stumpffS(nan); });
+    checkThrows<std::invalid_argument>("stumpff: S(inf)", [&] { stumpffS(infinity); });
+}
+
 int main() {
     testHyperbolic();
     testHyperbolaRejects();
@@ -116,6 +151,8 @@ int main() {
     testEllipticRejects();
     testParabolic();
     testParabolicRejects();
+    testStumpff();
+    testStumpffRejects();
 
     return failures > 0 ? 1 : 0;
 }
