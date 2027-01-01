@@ -167,7 +167,8 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 - Angles are in radians. Use `deg2rad` to convert from degrees.
 - `a` and `mu` must use consistent units, such as km and km^3/s^2.
 - `mu`, `Re` and `J2` must come from the same gravity model: `earthEGM96` or `earthTSB`, in km and s.
-- Only elliptical and circular orbits are supported (`0 <= ecc < 1`).
+- `OE` and `state2OE` support every type of orbit: ellipses (`a > 0`), hyperbolas (`a < 0`) and parabolas (infinite `a`, created with `OE::fromP`).
+- `propagateKepler`, `period`, `meanMotion` and `eAnom` only support ellipses (`ecc < 1`), and throw for other orbits.
 - For circular and equatorial orbits, `state2OE` sets undefined angles to 0.0: `argPeriapsis` if circular, `raan` if equatorial.
 - The STM includes two-body gravity only, not J2.
 - `accelDrag` is written, but the propagator does not use it yet.
