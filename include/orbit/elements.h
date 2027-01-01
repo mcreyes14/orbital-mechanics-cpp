@@ -151,7 +151,7 @@ double wrapTo2Pi(double angle);
  *   h     = r x v
  *   node  = z x h / |h|
  *   e_vec = (v x h) / mu - r / |r|
- *   a     = |h|^2 / (mu * (1 - ecc^2)),  ecc = |e_vec|
+ *   p     = |h|^2 / mu, ecc = |e_vec|
  *
  * The angles come from atan2 of these vectors.
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 4.
@@ -164,7 +164,8 @@ double wrapTo2Pi(double angle);
  *            - equatorial (sin(inc) < 1e-10): raan = 0.0, and argPeriapsis measured from X axis
  *            - circular (ecc < 1e-10): argPeriapsis = 0.0, and trueAnomaly measured from ascending node
  *            - both: raan = argPeriapsis = 0.0, trueAnomaly measured from X axis
- * @throws std::invalid_argument if the orbit is not elliptical (ecc >= 1), or r, v or mu is invalid
+ *            parabola (ecc within 1e-10 of 1): ecc = 1 and a is infinite
+ * @throws std::invalid_argument if r, v or mu is invalid, or r and v are parallel (no orbit plane)
  */
 OE state2OE(const Eigen::Vector3d& r, const Eigen::Vector3d& v, double mu);
 

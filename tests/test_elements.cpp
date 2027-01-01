@@ -25,7 +25,12 @@ static void checkRoundTrip(const std::string& name, const OE& oe) {
     // this error, because trueAnomaly is measured from the node instead.
     const double angleTol = (oe.ecc > 0.0) ? ROUND_OFF_TOL / oe.ecc : ROUND_OFF_TOL;  // [rad], 2.2e-13 for ecc = 0.01
 
-    check(name + " a", std::abs(back.a - oe.a) / oe.a, ROUND_OFF_TOL);
+    check(name + " p", std::abs(back.p - oe.p) / oe.p, ROUND_OFF_TOL);
+    // a = p / (1 - ecc^2), so it has the rounding error of p, plus the one of ecc multiplied by 2 * ecc / |1 - ecc^2|
+    if (std::isfinite(oe.a)) {
+        const double aTol = ROUND_OFF_TOL * (1.0 + 2.0 * oe.ecc / std::abs(1.0 - oe.ecc * oe.ecc));  // [-]
+        check(name + " a", std::abs((back.a - oe.a) / oe.a), aTol);
+    }
     check(name + " e", std::abs(back.ecc - oe.ecc), ROUND_OFF_TOL);
     check(name + " i", angleDiff(back.inc, oe.inc), ROUND_OFF_TOL);
     check(name + " arg", angleDiff(back.argPeriapsis, oe.argPeriapsis), angleTol);
@@ -36,6 +41,8 @@ static void checkRoundTrip(const std::string& name, const OE& oe) {
 static void testRoundTrip() {
     checkRoundTrip("orbit 1", testOrbit());
     checkRoundTrip("orbit 2", testOrbit2());
+    checkRoundTrip("hyperbola", testHyperbolicOrbit());
+    checkRoundTrip("parabola", testParabolicOrbit());
 }
 
 // Orbits with undefined angles. state2OE sets those angles to 0, so they must also be 0 in the original elements.
@@ -83,6 +90,19 @@ static void testHyperbolaRejects() {
         "hyperbola positive a", [&] { OE(-ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
     checkThrows<std::invalid_argument>(
         "hyperbola past asymptote", [&] { OE(ok.a, ok.ecc, ok.inc, ok.argPeriapsis, ok.raan, deg2rad(150), ok.mu); });
+}
+
+// state2OE must set ecc to exactly 1 inside the parabola tolerance (1e-10), and must not change it outside
+static void testParabolaTolerance() {
+    const OE ok = testParabolicOrbit();
+
+    const OE inside = OE::fromP(ok.p, 1.0 + 1e-11, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
+    const OE insideBack = state2OE(inside.r_ECI(), inside.v_ECI(), ok.mu);
+    check("ecc inside parabola tolerance", insideBack.ecc - 1.0, 0.0);
+
+    const OE outside = OE::fromP(ok.p, 1.0 + 1e-9, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu);
+    const OE outsideBack = state2OE(outside.r_ECI(), outside.v_ECI(), ok.mu);
+    check("ecc outside parabola tolerance", outsideBack.ecc - outside.ecc, ROUND_OFF_TOL);
 }
 
 // fromP must calculate the same semi-major axis that the constructor was given
@@ -158,15 +178,16 @@ static void testRejectsBadSize() {
                                        [&] { OE(ok.a, 1.0, ok.inc, ok.argPeriapsis, ok.raan, ok.trueAnomaly, ok.mu); });
 }
 
-// state2OE must reject orbits that are not elliptical. The states are calculated before each check, so that only an
-// error from state2OE can pass it.
+// state2OE must reject an invalid position. The states are calculated before the check, so that only an error from
+// state2OE can pass it.
 static void testState2OERejects() {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
     const OE ok = testOrbit();
     const Eigen::Vector3d r = ok.r_ECI();
+    const Eigen::Vector3d rInvalid(nan, r[1], r[2]);
+    const Eigen::Vector3d v = ok.v_ECI();
 
-    // escape speed is sqrt(2) = 1.41 times circular speed, and this orbit is almost circular
-    const Eigen::Vector3d vHyperbolic = 1.5 * ok.v_ECI();
-    checkThrows<std::invalid_argument>("hyperbolic state", [&] { state2OE(r, vHyperbolic, ok.mu); });
+    checkThrows<std::invalid_argument>("NaN position", [&] { state2OE(rInvalid, v, ok.mu); });
 }
 
 int main() {
@@ -180,6 +201,7 @@ int main() {
     testFromP();
     testParabola();
     testParabolaRejects();
+    testParabolaTolerance();
 
     return failures > 0 ? 1 : 0;
 }
