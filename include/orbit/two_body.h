@@ -3,6 +3,7 @@
 #pragma once  // include this header only once per .cpp file
 
 #include "orbit/elements.h"
+#include "orbit/state.h"
 
 namespace orbit {
 
@@ -124,5 +125,30 @@ double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, doub
  * @throws std::runtime_error if the solver does not converge, seen for ellipses with 1 - ecc of about 1e-8 or less
  */
 OE propagateKepler(const OE& oe, double t);
+
+/**
+ * @brief Two-body propagation of a state with the f and g functions, for any type of orbit.
+ *
+ *   r = f * r0 + g * v0
+ *   v = fdot * r0 + gdot * v0
+ *
+ * With d the change in trueAnomaly, which comes from propagateKepler, and h = sqrt(mu * p):
+ *   f    = 1 - |r| / p * (1 - cos(d))
+ *   g    = |r| * |r0| / h * sin(d)
+ *   fdot = (r0.dot(v0) * (1 - cos(d)) - h * sin(d)) / (p * |r0|)
+ *   gdot = 1 - |r0| / p * (1 - cos(d))
+ *
+ * It loses precision if ecc is very close to 1 and not exactly 1, as propagateKepler does.
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 2. fdot is written without dividing by sin(d).
+ *
+ * @param s0  [km, km/s] position and velocity at t = 0, in ECI
+ * @param mu  [km^3/s^2] gravitational parameter of the body
+ * @param t   [s] time to propagate, negative to go backward
+ * @return    [km, km/s] position and velocity after t, in ECI
+ * @throws std::invalid_argument if s0 or t is not finite, mu is not positive and finite, or the position is zero or the
+ *         orbit almost a straight line (see state2OE), or t is too long for propagateKepler
+ * @throws std::runtime_error if the solver in propagateKepler does not converge
+ */
+State propagateFG(const State& s0, double mu, double t);
 
 }  // namespace orbit

@@ -102,6 +102,30 @@ static void testKeplerParabola() {
     checkKepler("backward parabola", testParabolicOrbit(), -tEnd, rTol, vTol);
 }
 
+// Compares propagateFG with RKF7(8) without J2, from the same initial state. t is negative to go backward.
+static void checkFG(const std::string& name, const OE& oe, double t, double rTol, double vTol) {
+    State s0;
+    s0 << oe.r_ECI(), oe.v_ECI();
+
+    const State sNum = propagateRKF78(s0, mu, Re, 0.0, t);
+    const State sFG = propagateFG(s0, mu, t);
+
+    check(name + " r error", (sNum.head<3>() - sFG.head<3>()).norm(), rTol);  // [km]
+    check(name + " v error", (sNum.tail<3>() - sFG.tail<3>()).norm(), vTol);  // [km/s]
+}
+
+static void testFG() {
+    // measured 2.4e-6 km and 2.6e-9 km/s over 1 day; same tolerances as testTwoBody, about 10x that
+    checkFG("FG ellipse", testOrbit2(), tEnd, 2.5e-5, 2.7e-8);
+    checkFG("FG backward ellipse", testOrbit2(), -tEnd, 2.5e-5, 2.7e-8);
+    // measured 5.8e-7 km and 6.2e-12 km/s over 1 day; same tolerances as testKeplerHyperbola, about 10x that
+    checkFG("FG hyperbola", testHyperbolicOrbit(), tEnd, 5.8e-6, 6.2e-11);
+    checkFG("FG backward hyperbola", testHyperbolicOrbit(), -tEnd, 5.8e-6, 6.2e-11);
+    // measured 1.0e-6 km and 1.3e-11 km/s over 1 day; same tolerances as testKeplerParabola, about 10x that
+    checkFG("FG parabola", testParabolicOrbit(), tEnd, 9.9e-6, 1.3e-10);
+    checkFG("FG backward parabola", testParabolicOrbit(), -tEnd, 9.9e-6, 1.3e-10);
+}
+
 double energyJ2(const State& s) {
     double r = s.head<3>().norm();
     double v = s.tail<3>().norm();
@@ -269,6 +293,8 @@ static void testRejectsBadTimes() {
                                        [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, infinity); });
     checkThrows<std::invalid_argument>("path, zero dt", [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, 0.0); });
     checkThrows<std::invalid_argument>("path, negative dt", [&] { propagateRKF78Path(s0, mu, Re, J2, tEnd, -dt); });
+
+    checkThrows<std::invalid_argument>("FG, NaN tEnd", [&] { propagateFG(s0, mu, nan); });
 }
 
 int main() {
@@ -276,6 +302,7 @@ int main() {
     testBackwardTwoBody();
     testKeplerHyperbola();
     testKeplerParabola();
+    testFG();
     testHz();
     testEnergy();
     testForwardBackwardJ2();

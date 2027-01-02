@@ -5,6 +5,8 @@
 #include <numbers>
 #include <stdexcept>
 
+#include <Eigen/Dense>
+
 namespace orbit {
 
 static constexpr double KEPLER_TOLERANCE = 1e-12;       // [rad] stop when the Newton correction to E or H is smaller
@@ -213,6 +215,34 @@ OE propagateKepler(const OE& oe, double t) {
     const double nu = 2.0 * std::atan(std::sqrt((1.0 + oe.ecc) / (1.0 - oe.ecc)) * std::tan(E / 2.0));
 
     return OE(oe.a, oe.ecc, oe.inc, oe.argPeriapsis, oe.raan, nu, oe.mu);
+}
+
+State propagateFG(const State& s0, double mu, double t) {
+    const Eigen::Vector3d r0 = s0.head<3>();
+    const Eigen::Vector3d v0 = s0.tail<3>();
+
+    // Kepler's equation gives the change in true anomaly. Not wrapped, because only its sine and cosine are used.
+    const OE oe0 = state2OE(r0, v0, mu);
+    const double deltaNu = propagateKepler(oe0, t).trueAnomaly - oe0.trueAnomaly;  // [rad]
+    const double sinDelta = std::sin(deltaNu);
+    const double cosDelta = std::cos(deltaNu);
+
+    const double p = oe0.p;              // [km] semi-latus rectum
+    const double h = std::sqrt(mu * p);  // [km^2/s] specific angular momentum
+    const double r0Norm = r0.norm();     // [km] initial distance
+    const double rDotV0 = r0.dot(v0);    // [km^2/s] negative if approaching the body
+
+    // Distance after t: r = p / (1 + ecc * cos(trueAnomaly)), written with the initial state and deltaNu
+    const double rNorm = p / (1.0 + (p / r0Norm - 1.0) * cosDelta - h * rDotV0 / (mu * r0Norm) * sinDelta);  // [km]
+
+    const double f = 1.0 - rNorm / p * (1.0 - cosDelta);                            // [-]
+    const double g = rNorm * r0Norm / h * sinDelta;                                 // [s]
+    const double fdot = (rDotV0 * (1.0 - cosDelta) - h * sinDelta) / (p * r0Norm);  // [1/s]
+    const double gdot = 1.0 - r0Norm / p * (1.0 - cosDelta);                        // [-]
+
+    State s;
+    s << f * r0 + g * v0, fdot * r0 + gdot * v0;
+    return s;
 }
 
 }  // namespace orbit
