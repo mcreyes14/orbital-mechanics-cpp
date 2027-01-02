@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <iostream>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -10,11 +11,13 @@
 
 #include <vtkAxis.h>
 #include <vtkChart.h>
+#include <vtkChartLegend.h>
 #include <vtkChartMatrix.h>
 #include <vtkContextScene.h>
 #include <vtkContextView.h>
 #include <vtkDoubleArray.h>
 #include <vtkNew.h>
+#include <vtkPen.h>
 #include <vtkPlot.h>
 #include <vtkRenderWindow.h>
 #include <vtkRenderWindowInteractor.h>
@@ -44,12 +47,12 @@ static void addColumn(vtkTable* table, const std::string& name, const std::vecto
     table->AddColumn(column);
 }
 
-// Draws y against x as a line in one chart
-static void drawLine(vtkChart* chart,
-                     const std::vector<double>& x,
-                     const std::vector<double>& y,
-                     const std::string& xLabel,
-                     const std::string& yLabel) {
+// Draws y against x as a line in one chart, and returns the line so its style can be changed
+static vtkPlot* drawLine(vtkChart* chart,
+                         const std::vector<double>& x,
+                         const std::vector<double>& y,
+                         const std::string& xLabel,
+                         const std::string& yLabel) {
     vtkNew<vtkTable> table;
     addColumn(table, xLabel, x);
     addColumn(table, yLabel, y);
@@ -61,6 +64,7 @@ static void drawLine(vtkChart* chart,
 
     chart->GetAxis(vtkAxis::BOTTOM)->SetTitle(xLabel);
     chart->GetAxis(vtkAxis::LEFT)->SetTitle(yLabel);
+    return line;
 }
 
 int main() {
@@ -83,6 +87,11 @@ int main() {
     const double dt = 60.0;       // [s] time between points
     const Trajectory path = propagateRKF78Path(s0, earth.mu, earth.Re, earth.J2, tEnd, dt);
 
+    // First-order J2 drift of the node: dRAAN/dt = -1.5 * n * J2 * (Re / p)^2 * cos(inc)
+    // It expects mean elements, and these are osculating (instantaneous), so a small difference is normal
+    const double raanRate =
+        -1.5 * oe.meanMotion() * earth.J2 * std::pow(earth.Re / oe.p, 2) * std::cos(oe.inc);  // [rad/s]
+
     // Change in the elements since the start
     const double secondsPerHour = 3600.0;
     std::vector<double> hours;              // [h]
@@ -91,6 +100,7 @@ int main() {
     std::vector<double> deltaInc;           // [deg]
     std::vector<double> deltaArgPeriapsis;  // [deg]
     std::vector<double> deltaRAAN;          // [deg]
+    std::vector<double> driftRAAN;          // [deg] first-order J2
     for (std::size_t i = 0; i < path.t.size(); i++) {
         const Eigen::Vector3d rPath = path.s[i].head<3>();
         const Eigen::Vector3d vPath = path.s[i].tail<3>();
@@ -101,10 +111,10 @@ int main() {
         deltaInc.push_back(angleChangeDeg(oePath.inc, oe.inc));
         deltaArgPeriapsis.push_back(angleChangeDeg(oePath.argPeriapsis, oe.argPeriapsis));
         deltaRAAN.push_back(angleChangeDeg(oePath.raan, oe.raan));
+        driftRAAN.push_back(raanRate * path.t[i] / deg2rad(1.0));
     }
 
-    std::cout << "RAAN change: " << deltaRAAN.back()
-              << " deg\n";  // print the change in raan after one day, for testing
+    std::cout << "RAAN change: " << deltaRAAN.back() << " deg, first-order J2: " << driftRAAN.back() << " deg\n";
 
     // Window with one column of charts
     const int width = 800;     // [pixels]
@@ -126,7 +136,20 @@ int main() {
     drawLine(charts->GetChart(vtkVector2i(0, 3)), hours, deltaEcc, "", "Change in e (-)");
     drawLine(charts->GetChart(vtkVector2i(0, 2)), hours, deltaInc, "", "Change in i (deg)");
     drawLine(charts->GetChart(vtkVector2i(0, 1)), hours, deltaArgPeriapsis, "", "Change in argp (deg)");
-    drawLine(charts->GetChart(vtkVector2i(0, 0)), hours, deltaRAAN, "Time (hours)", "Change in raan (deg)");
+
+    // RAAN chart: two lines and a legend
+    vtkChart* raanChart = charts->GetChart(vtkVector2i(0, 0));
+    vtkPlot* raanLine = drawLine(raanChart, hours, deltaRAAN, "Time (hours)", "Change in RAAN (deg)");
+    raanLine->SetLabel("RKF7(8)");
+
+    vtkPlot* driftLine = drawLine(raanChart, hours, driftRAAN, "Time (hours)", "Change in RAAN (deg)");
+    driftLine->SetLabel("first-order J2");
+    driftLine->SetColorF(0.85, 0.33, 0.10);  // orange
+    driftLine->GetPen()->SetLineType(vtkPen::DASH_LINE);
+
+    raanChart->SetShowLegend(true);
+    raanChart->GetLegend()->SetHorizontalAlignment(vtkChartLegend::LEFT);
+    raanChart->GetLegend()->SetVerticalAlignment(vtkChartLegend::BOTTOM);
 
     view->GetRenderWindow()->Render();  // draw once
     view->GetInteractor()->Start();     // wait for the mouse and keyboard until the window is closed
