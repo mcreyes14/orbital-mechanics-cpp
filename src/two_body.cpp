@@ -165,7 +165,47 @@ double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, doub
     throw std::runtime_error("solveKeplerUniversal: did not converge");
 }
 
+// Hyperbola: M = ecc * sinh(H) - H, and M grows by n * t. M is never wrapped, because the orbit doesn't repeat.
+static OE propagateHyperbolic(const OE& oe, double t) {
+    // tan(trueAnomaly / 2) = anomalyRatio * tanh(H / 2)
+    const double anomalyRatio = std::sqrt((oe.ecc + 1.0) / (oe.ecc - 1.0));
+    const double H0 = 2.0 * std::atanh(std::tan(oe.trueAnomaly / 2.0) / anomalyRatio);
+    const double M0 = oe.ecc * std::sinh(H0) - H0;
+
+    const double absA = -oe.a;                                 // [km] a is negative for a hyperbola
+    const double n = std::sqrt(oe.mu / (absA * absA * absA));  // [rad/s] hyperbolic mean motion
+    const double M = M0 + n * t;
+
+    const double H = solveKeplerHyperbolic(M, oe.ecc);
+    const double nu = 2.0 * std::atan(anomalyRatio * std::tanh(H / 2.0));
+
+    return OE(oe.a, oe.ecc, oe.inc, oe.argPeriapsis, oe.raan, nu, oe.mu);
+}
+
+// Parabola: M = B / 2 + B^3 / 6 with B = tan(trueAnomaly / 2), and M grows by n * t. M is never wrapped.
+static OE propagateParabolic(const OE& oe, double t) {
+    const double B0 = std::tan(oe.trueAnomaly / 2.0);
+    const double M0 = B0 / 2.0 + B0 * B0 * B0 / 6.0;
+
+    const double p = oe.p;                            // [km] semi-latus rectum
+    const double n = std::sqrt(oe.mu / (p * p * p));  // [rad/s] parabolic mean motion
+    const double M = M0 + n * t;
+
+    const double B = solveKeplerParabolic(M);
+    const double nu = 2.0 * std::atan(B);
+
+    return OE::fromP(oe.p, oe.ecc, oe.inc, oe.argPeriapsis, oe.raan, nu, oe.mu);
+}
+
 OE propagateKepler(const OE& oe, double t) {
+    if (oe.ecc > 1.0) {
+        return propagateHyperbolic(oe, t);
+    }
+
+    if (oe.ecc == 1.0) {
+        return propagateParabolic(oe, t);
+    }
+
     const double E0 = oe.eAnom();
     const double M0 = E0 - oe.ecc * std::sin(E0);
     const double M = M0 + oe.meanMotion() * t;
