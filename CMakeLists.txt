@@ -63,6 +63,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
     add_executable(test_two_body tests/test_two_body.cpp)
     target_compile_options(test_two_body PRIVATE -Wall -Wextra)
-    target_link_libraries(test_two_body PRIVATE orbit::orbit)
+    target_include_directories(test_two_body SYSTEM PRIVATE "${CSPICE_INCLUDE_DIR}")
+    target_link_libraries(test_two_body PRIVATE orbit::orbit "${CSPICE_LIBRARY}")
     add_test(NAME test_two_body COMMAND test_two_body WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 endif()

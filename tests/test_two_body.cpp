@@ -5,7 +5,10 @@
 #include <stdexcept>
 #include <string>
 
+#include "SpiceUsr.h"
+
 #include "check.h"
+#include "orbit/state.h"
 #include "orbit/two_body.h"
 #include "test_orbits.h"
 
@@ -14,6 +17,8 @@ using namespace orbit;
 static constexpr double ANOMALY_TOL = 1e-12;    // error allowed in E, H [rad] or B [-], same as KEPLER_TOLERANCE
 static constexpr double STUMPFF_TOL = 1e-14;    // [-] error allowed in C(z) or S(z), a margin over rounding (1e-16)
 static constexpr double UNIVERSAL_TOL = 1e-11;  // [-] relative error allowed in X, 10 times UNIVERSAL_TOLERANCE
+// measured 4.2e-14 for the ellipse, which has the largest error; tol is about 10x that
+static constexpr double PROPAGATION_TOL = 4e-13;  // [-] relative error allowed in r and v, against prop2b_c
 
 // Solves for H, then calculates M from it and compares it with the original
 static void checkHyperbolic(const std::string& name, double M, double ecc) {
@@ -225,6 +230,68 @@ static void testUniversalRejects() {
                                        [&] { solveKeplerUniversal(dt, r0, 0.0, 3.0 / r0, mu); });
 }
 
+// Compares propagateUniversal with SPICE's prop2b_c, from the same initial state. t is negative to go backward.
+static void checkPropagateUniversal(const std::string& name, const OE& oe, double t) {
+    State s0;
+    s0 << oe.r_ECI(), oe.v_ECI();
+
+    State sSpice;
+    prop2b_c(oe.mu, s0.data(), t, sSpice.data());
+    const State s = propagateUniversal(s0, oe.mu, t);
+
+    const double rErr = (s.head<3>() - sSpice.head<3>()).norm() / sSpice.head<3>().norm();  // [-]
+    const double vErr = (s.tail<3>() - sSpice.tail<3>()).norm() / sSpice.tail<3>().norm();  // [-]
+    check(name + ", r error", rErr, PROPAGATION_TOL);
+    check(name + ", v error", vErr, PROPAGATION_TOL);
+}
+
+static void testPropagateUniversal() {
+    const double t = 86400.0;  // [s]
+
+    checkPropagateUniversal("propagateUniversal: ellipse", testOrbit2(), t);
+    checkPropagateUniversal("propagateUniversal: backward ellipse", testOrbit2(), -t);
+    checkPropagateUniversal("propagateUniversal: hyperbola", testHyperbolicOrbit(), t);
+    checkPropagateUniversal("propagateUniversal: backward hyperbola", testHyperbolicOrbit(), -t);
+    checkPropagateUniversal("propagateUniversal: parabola", testParabolicOrbit(), t);
+    checkPropagateUniversal("propagateUniversal: backward parabola", testParabolicOrbit(), -t);
+}
+
+static void testPropagateUniversalNearParabola() {
+    const double t = 86400.0;  // [s]
+    const OE parabola = testParabolicOrbit();
+    const OE nearEllipse = OE::fromP(parabola.p, 1.0 - 1e-8, parabola.inc, parabola.argPeriapsis, parabola.raan,
+                                     parabola.trueAnomaly, parabola.mu);
+    const OE nearHyperbola = OE::fromP(parabola.p, 1.0 + 1e-8, parabola.inc, parabola.argPeriapsis, parabola.raan,
+                                       parabola.trueAnomaly, parabola.mu);
+
+    checkPropagateUniversal("propagateUniversalNearParabola: ecc = 1.0 - 1e-8", nearEllipse, t);
+    checkPropagateUniversal("propagateUniversalNearParabola: backward ecc = 1.0 - 1e-8", nearEllipse, -t);
+    checkPropagateUniversal("propagateUniversalNearParabola: ecc = 1.0 + 1e-8", nearHyperbola, t);
+    checkPropagateUniversal("propagateUniversalNearParabola: backward ecc = 1.0 + 1e-8", nearHyperbola, -t);
+}
+
+static void testPropagateUniversalRejects() {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    const double t = 3600.0;  // [s]
+    const OE oe = testOrbit2();
+    State s0;
+    s0 << oe.r_ECI(), oe.v_ECI();
+
+    checkThrows<std::invalid_argument>("propagateUniversalRejects: t is NaN",
+                                       [&] { propagateUniversal(s0, oe.mu, nan); });
+    checkThrows<std::invalid_argument>("propagateUniversalRejects: mu = 0", [&] { propagateUniversal(s0, 0.0, t); });
+    checkThrows<std::invalid_argument>("propagateUniversalRejects: r = 0", [&] {
+        State s = s0;
+        s.head<3>().setZero();
+        propagateUniversal(s, oe.mu, t);
+    });
+    checkThrows<std::invalid_argument>("propagateUniversalRejects: v = 0", [&] {
+        State s = s0;
+        s.tail<3>().setZero();
+        propagateUniversal(s, oe.mu, t);
+    });
+}
+
 int main() {
     testHyperbolic();
     testHyperbolaRejects();
@@ -236,6 +303,9 @@ int main() {
     testStumpffRejects();
     testUniversal();
     testUniversalRejects();
+    testPropagateUniversal();
+    testPropagateUniversalNearParabola();
+    testPropagateUniversalRejects();
 
     return failures > 0 ? 1 : 0;
 }
