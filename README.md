@@ -54,6 +54,22 @@ gcc $FLAGS -O0 -c src/cspice/zzsecprt.c -o obj/zzsecprt.o  # this file needs dif
 ar rcs lib/libcspice.a obj/*.o
 ```
 
+### Viewer (optional)
+
+The viewer needs [VTK](https://vtk.org), which is large. Nothing else in the project uses it.
+
+macOS:
+
+```bash
+brew install vtk
+```
+
+Windows, in the MSYS2 UCRT64 terminal. VTK needs `nlohmann-json`, but MSYS2 does not install it with VTK:
+
+```bash
+pacman -S mingw-w64-ucrt-x86_64-vtk mingw-w64-ucrt-x86_64-nlohmann-json
+```
+
 ### Library locations
 
 CMake finds the libraries if you install them as above. If yours are somewhere else, give their location the first time you run CMake:
@@ -80,7 +96,15 @@ cmake --build build
 | `ctest --test-dir build -V` | Runs the tests and prints the error of every check |
 | `./build/elements_csv` | Propagates an orbit for one day with J2 and writes its elements to `build/elements.csv` |
 
-To plot the elements, run `./build/elements_csv` and then `matlab/plot_elements.m` in MATLAB. It saves the plot to `build/elements.png`.
+To plot the elements, install [VTK](#viewer-optional), then build and run the viewer:
+
+```bash
+cmake -S . -B build -DORBIT_BUILD_VIEWER=ON  # only needed once
+cmake --build build
+./build/viewer
+```
+
+It opens a window with the plot and saves it to `build/elements.png`. Press `q` to close it.
 
 ## Example
 
@@ -142,7 +166,7 @@ target_link_libraries(my_program PRIVATE orbit::orbit)
 
 ## Effect of J2
 
-Change in the elements of the example orbit over one day with J2, from `elements_csv` and `matlab/plot_elements.m`:
+Change in the elements of the example orbit over one day with J2, from `viewer`. The dashed line is the first-order J2 formula:
 
 <img src="docs/img/elements.png" width="600" alt="Change in a, e, i, argument of periapsis and RAAN over one day with J2">
 
@@ -200,8 +224,8 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 | `src/` | Library code for the headers above, except `constants.h` and `state.h` |
 | `apps/elements_csv.cpp` | Writes the elements of an orbit with J2 to a CSV file |
 | `apps/example.cpp` | Example program |
+| `apps/viewer.cpp` | Plots the change in the elements of an orbit with J2, using VTK (optional) |
 | `tests/` | Test programs |
-| `matlab/plot_elements.m` | Plots the CSV file |
 | `data/kernels/` | SPICE kernels from NAIF, unmodified |
 | `CMakeLists.txt` | Build rules |
 
