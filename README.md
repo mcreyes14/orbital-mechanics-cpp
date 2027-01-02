@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/mcreyes14/orbital-mechanics-cpp/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mcreyes14/orbital-mechanics-cpp/actions/workflows/tests.yml)
 
-A C++20 astrodynamics library: orbital elements, numerical propagation and the state transition matrix (STM).
+A C++20 astrodynamics library: orbital elements, analytical and numerical propagation, and the state transition matrix (STM).
 
 ## What it does
 
@@ -130,7 +130,7 @@ Install the [requirements](#requirements), then add this to your `CMakeLists.txt
 include(FetchContent)
 FetchContent_Declare(orbit
     GIT_REPOSITORY https://github.com/mcreyes14/orbital-mechanics-cpp.git
-    GIT_TAG        v0.1.0
+    GIT_TAG        v0.2.0
 )
 FetchContent_MakeAvailable(orbit)
 
@@ -171,7 +171,7 @@ The tests compare the library with independent answers and with quantities that 
 | Two-body STM over 10,000 s, forward and backward | Central finite differences | 3.4e-8 [-] | 3.4e-7 [-] |
 | GM of Earth and the Moon, from the SPICE kernel | [JPL's published DE440 values](https://ssd.jpl.nasa.gov/astro_par.html) | 4.6e-7 km^3/s^2 | 5e-7 km^3/s^2 |
 
-Errors marked [-] are relative. Each error is the largest one measured, and can change slightly with the compiler. The propagation and STM tolerances are about 10 times the measured error, so a test fails if the accuracy gets clearly worse. The GM tolerance is half of the last digit that JPL publishes. The tolerance for the three Kepler equations is for the anomaly (`E`, `H` or `B`), and each check converts it to `M`. The universal tolerance is 10 times the solver's own.
+Errors marked [-] are relative. Each error is the largest one measured, and can change slightly with the compiler. The propagation and STM tolerances are about 10 times the measured error, so a test fails if the accuracy gets clearly worse. The GM tolerance is half of the last digit that JPL publishes. The tolerance for the three Kepler equations is for the anomaly (`E`, `H` or `B`), and each check converts it to `M`. The tolerance for the universal Kepler equation is 10 times the one in its solver.
 
 ## Units and limits
 
@@ -197,7 +197,7 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 | `include/orbit/state.h` | The `State` type: position and velocity |
 | `include/orbit/two_body.h` | Kepler's problem: `solveKepler`, `solveKeplerHyperbolic`, `solveKeplerParabolic`, `solveKeplerUniversal`, `stumpffC`, `stumpffS`, `propagateKepler`, `propagateFG`, `propagateUniversal` |
 | `include/orbit/propagator.h` | `propagateRKF78`, `propagateRKF78Path`, `propagateRKF78STM` |
-| `src/` | Library code for the headers above, except `constants.h` and `state.h`|
+| `src/` | Library code for the headers above, except `constants.h` and `state.h` |
 | `apps/elements_csv.cpp` | Writes the elements of an orbit with J2 to a CSV file |
 | `apps/example.cpp` | Example program |
 | `tests/` | Test programs |
