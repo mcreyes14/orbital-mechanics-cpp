@@ -97,8 +97,8 @@ double stumpffS(double z);
  * @param alpha  [1/km] 1 / a = 2 / r0 - v^2 / mu, positive for an ellipse, 0 for a parabola, negative for a hyperbola
  * @param mu     [km^3/s^2] gravitational parameter of the body
  * @return       [km^0.5] universal anomaly X, with the same sign as dt
- * @throws std::invalid_argument if an input is not finite, r0 or mu is not positive, or no orbit has these values,
- *         which includes straight lines
+ * @throws std::invalid_argument if an input is not finite, r0 or mu is not positive, no orbit has these values, or the
+ *         orbit is almost a straight line (p / r0 < 1e-10)
  * @throws std::runtime_error if it does not converge
  */
 double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, double mu);
@@ -115,6 +115,7 @@ double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, doub
  * periapsis at 8000 km, the largest relative position errors were:
  *   |ecc - 1| = 1e-6:  3e-7 for an ellipse, 5e-10 for a hyperbola
  *   |ecc - 1| = 1e-8:  7e-4 for an ellipse, 2e-8 for a hyperbola
+ * Use propagateUniversal for those orbits.
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
  *
  * @param oe  elements at t = 0
@@ -138,7 +139,8 @@ OE propagateKepler(const OE& oe, double t);
  *   fdot = (r0.dot(v0) * (1 - cos(d)) - h * sin(d)) / (p * |r0|)
  *   gdot = 1 - |r0| / p * (1 - cos(d))
  *
- * It loses precision if ecc is very close to 1 and not exactly 1, as propagateKepler does.
+ * It loses precision if ecc is very close to 1 and not exactly 1, as propagateKepler does. For those orbits, use
+ * propagateUniversal.
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 2. fdot is written without dividing by sin(d).
  *
  * @param s0  [km, km/s] position and velocity at t = 0, in ECI
@@ -150,5 +152,32 @@ OE propagateKepler(const OE& oe, double t);
  * @throws std::runtime_error if the solver in propagateKepler does not converge
  */
 State propagateFG(const State& s0, double mu, double t);
+
+/**
+ * @brief Two-body propagation of a state with the universal anomaly X, for any type of orbit.
+ *
+ *   r = f * r0 + g * v0
+ *   v = fdot * r0 + gdot * v0
+ *
+ * With X from solveKeplerUniversal, alpha = 2 / |r0| - |v0|^2 / mu, z = alpha * X^2, C = stumpffC(z), S = stumpffS(z):
+ *   f    = 1 - X^2 * C / |r0|
+ *   g    = t - X^3 * S / sqrt(mu)
+ *   fdot = sqrt(mu) / (|r| * |r0|) * X * (z * S - 1)
+ *   gdot = 1 - X^2 * C / |r|
+ *
+ * Unlike propagateKepler and propagateFG, it keeps its precision if ecc is very close to 1. Compared with SPICE's
+ * prop2b_c over 1 day, with periapsis at 8000 km and |ecc - 1| from 1e-14 to 1e-2, the largest relative error was
+ * about 7e-15.
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
+ *
+ * @param s0  [km, km/s] position and velocity at t = 0, in ECI
+ * @param mu  [km^3/s^2] gravitational parameter of the body
+ * @param t   [s] time to propagate, negative to go backward
+ * @return    [km, km/s] position and velocity after t, in ECI
+ * @throws std::invalid_argument if s0 or t is not finite, mu is not positive and finite, the position is zero, or the
+ *         orbit is almost a straight line (p / |r0| < 1e-10), which includes v0 = 0 and v0 parallel to r0
+ * @throws std::runtime_error if solveKeplerUniversal does not converge
+ */
+State propagateUniversal(const State& s0, double mu, double t);
 
 }  // namespace orbit

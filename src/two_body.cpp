@@ -16,6 +16,7 @@ static constexpr double HIGH_ECCENTRICITY = 0.8;        // [-] above this, Newto
 static constexpr double STUMPFF_SERIES_LIMIT = 1.0;     // [-] for smaller |z|, the formulas lose precision
 static constexpr int STUMPFF_SERIES_TERMS = 9;          // [-] full double precision for the series up to |z| = 1
 static constexpr double UNIVERSAL_TOLERANCE = 1e-12;    // [-] stop when the correction divided by X is smaller
+static constexpr double MIN_P_OVER_R = 1e-10;           // [-] if p / r0 is smaller, the orbit is almost a straight line
 
 double solveKepler(double M, double ecc) {
     if (!std::isfinite(M)) {
@@ -124,7 +125,7 @@ double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, doub
 
     // Semi-latus rectum from the energy, v^2 = mu * (2 / r0 - alpha), and h^2 = r0^2 * (v^2 - vr0^2)
     const double p = r0 * (2.0 - alpha * r0) - r0 * r0 * vr0 * vr0 / mu;
-    if (p <= 0.0) {
+    if (p < MIN_P_OVER_R * r0) {
         throw std::invalid_argument("solveKeplerUniversal: no orbit has these r0, vr0 and alpha");
     }
     const double ecc = std::sqrt(std::max(0.0, 1.0 - p * alpha));
@@ -242,6 +243,34 @@ State propagateFG(const State& s0, double mu, double t) {
 
     State s;
     s << f * r0 + g * v0, fdot * r0 + gdot * v0;
+    return s;
+}
+
+State propagateUniversal(const State& s0, double mu, double t) {
+    const Eigen::Vector3d r0 = s0.head<3>();
+    const Eigen::Vector3d v0 = s0.tail<3>();
+
+    const double r0Norm = r0.norm();         // [km] initial distance
+    const double vr0 = r0.dot(v0) / r0Norm;  // [km/s] radial velocity, negative if approaching the body
+    const double alpha = 2.0 / r0Norm - v0.squaredNorm() / mu;  // [1/km] reciprocal of the semi-major axis
+
+    const double X = solveKeplerUniversal(t, r0Norm, vr0, alpha, mu);  // [km^0.5]
+
+    const double z = alpha * X * X;  // [-]
+    const double C = stumpffC(z);    // [-] Stumpff function C(z)
+    const double S = stumpffS(z);    // [-] Stumpff function S(z)
+
+    const double f = 1.0 - X * X / r0Norm * C;           // [-]
+    const double g = t - X * X * X / std::sqrt(mu) * S;  // [s]
+
+    const Eigen::Vector3d r = f * r0 + g * v0;  // [km] position after t
+    const double rNorm = r.norm();              // [km] distance after t
+
+    const double gdot = 1.0 - X * X / rNorm * C;                               // [-]
+    const double fdot = std::sqrt(mu) / (rNorm * r0Norm) * X * (z * S - 1.0);  // [1/s]
+
+    State s;
+    s << r, fdot * r0 + gdot * v0;
     return s;
 }
 
