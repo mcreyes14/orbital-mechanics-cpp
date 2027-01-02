@@ -8,7 +8,7 @@ A C++20 astrodynamics library: orbital elements, numerical propagation and the s
 
 - Converts classical orbital elements to position and velocity in an Earth-centered inertial (ECI) frame, and back
 - Computes the period, mean motion, energy, angular momentum and eccentric anomaly of an orbit
-- Solves Kepler's equation, to propagate a two-body orbit to any time
+- Solves Kepler's equation, to propagate any two-body orbit (ellipse, parabola or hyperbola) to any time
 - Propagates an orbit numerically with RKF7(8) (Boost.Odeint), with optional J2, forward or backward in time
 - Saves the states along an orbit at a fixed time step
 - Computes the STM of a two-body orbit
@@ -155,6 +155,8 @@ The tests compare the library with independent answers and with quantities that 
 |---|---|---|---|
 | Two-body position, forward and backward | Kepler's equation | 2.4e-6 km | 2.5e-5 km |
 | Two-body velocity, forward and backward | Kepler's equation | 2.7e-9 km/s | 2.7e-8 km/s |
+| Two-body position, hyperbola (`ecc` = 1.4) and parabola, forward and backward | Kepler's equation | 9.9e-7 km | 5.8e-6 km (hyperbola), 9.9e-6 km (parabola) |
+| Two-body velocity, hyperbola and parabola, forward and backward | Kepler's equation | 1.3e-11 km/s | 6.2e-11 km/s (hyperbola), 1.3e-10 km/s (parabola) |
 | Kepler's equation, `ecc` from 0 to 0.99 | `M` calculated back from the solution | 1.5e-17 rad | 1e-12 rad in `E` |
 | Hyperbolic Kepler equation, `M` from -1000 to 1000 rad | `M` calculated back from the solution | 3.6e-15 rad | 1e-12 rad in `H` |
 | Barker's equation (parabola), `M` from -10000 to 10000 rad | `M` calculated back from the solution | 3.6e-12 rad | 1e-12 in `B` |
@@ -173,7 +175,8 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 - `a` and `mu` must use consistent units, such as km and km^3/s^2.
 - `mu`, `Re` and `J2` must come from the same gravity model: `earthEGM96` or `earthTSB`, in km and s.
 - `OE` and `state2OE` support every type of orbit: ellipses (`a > 0`), hyperbolas (`a < 0`) and parabolas (infinite `a`, created with `OE::fromP`).
-- `propagateKepler`, `period`, `meanMotion` and `eAnom` only support ellipses (`ecc < 1`), and throw for other orbits.
+- `propagateKepler` also supports every type of orbit, but loses precision if `ecc` is very close to 1 and not exactly 1. Its comment in `two_body.h` gives the measured errors.
+- `period`, `meanMotion` and `eAnom` only support ellipses (`ecc < 1`), and throw for other orbits.
 - For circular and equatorial orbits, `state2OE` sets undefined angles to 0.0: `argPeriapsis` if circular, `raan` if equatorial.
 - The STM includes two-body gravity only, not J2.
 - `accelDrag` is written, but the propagator does not use it yet.
