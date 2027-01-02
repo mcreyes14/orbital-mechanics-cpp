@@ -177,7 +177,7 @@ static void checkUniversalParabolic(const std::string& name, double B0, double d
     const double mu = testGravity.mu;
     const double p = 16000.0;  // [km]
     const double r0 = p * (1.0 + B0 * B0) / 2.0;
-    const double vr0 = std::sqrt(mu / p) * 2.0 * B0 / (1 + B0 * B0);
+    const double vr0 = std::sqrt(mu / p) * 2.0 * B0 / (1.0 + B0 * B0);
     const double M = std::sqrt(mu / (p * p * p)) * dt + B0 / 2.0 + B0 * B0 * B0 / 6.0;
     const double expected = std::sqrt(p) * (solveKeplerParabolic(M) - B0);
 
@@ -218,13 +218,10 @@ static void testUniversalRejects() {
 
     constexpr double nan = std::numeric_limits<double>::quiet_NaN();
 
-    checkThrows<std::invalid_argument>("solveKeplerUniversal: dt is NaN",
-                                       [&] { solveKeplerUniversal(nan, r0, vr0, alpha, mu); });
-    checkThrows<std::invalid_argument>("solveKeplerUniversal: r0 = 0",
-                                       [&] { solveKeplerUniversal(dt, 0.0, vr0, alpha, mu); });
-    checkThrows<std::invalid_argument>("solveKeplerUniversal: mu = 0",
-                                       [&] { solveKeplerUniversal(dt, r0, vr0, alpha, 0.0); });
-    checkThrows<std::invalid_argument>("solveKeplerUniversal: alpha = 3.0/r0 with vr0 = 0",
+    checkThrows<std::invalid_argument>("universal: dt is NaN", [&] { solveKeplerUniversal(nan, r0, vr0, alpha, mu); });
+    checkThrows<std::invalid_argument>("universal: r0 = 0", [&] { solveKeplerUniversal(dt, 0.0, vr0, alpha, mu); });
+    checkThrows<std::invalid_argument>("universal: mu = 0", [&] { solveKeplerUniversal(dt, r0, vr0, alpha, 0.0); });
+    checkThrows<std::invalid_argument>("universal: alpha = 3.0/r0 with vr0 = 0",
                                        [&] { solveKeplerUniversal(dt, r0, 0.0, 3.0 / r0, mu); });
 }
 
