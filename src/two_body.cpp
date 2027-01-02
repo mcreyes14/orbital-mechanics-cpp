@@ -1,5 +1,6 @@
 #include "orbit/two_body.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
@@ -12,6 +13,7 @@ static constexpr int KEPLER_MAX_ITERATIONS = 1000;      // [-] give up after thi
 static constexpr double HIGH_ECCENTRICITY = 0.8;        // [-] above this, Newton starts from E = pi instead of E = M
 static constexpr double STUMPFF_SERIES_LIMIT = 1.0;     // [-] for smaller |z|, the formulas lose precision
 static constexpr int STUMPFF_SERIES_TERMS = 9;          // [-] full double precision for the series up to |z| = 1
+static constexpr double UNIVERSAL_TOLERANCE = 1e-12;    // [-] stop when the correction divided by X is smaller
 
 double solveKepler(double M, double ecc) {
     if (!std::isfinite(M)) {
@@ -108,6 +110,59 @@ double stumpffS(double z) {
         return (std::sqrt(z) - std::sin(std::sqrt(z))) / std::pow(std::sqrt(z), 3.0);
     }
     return (std::sinh(std::sqrt(-z)) - std::sqrt(-z)) / std::pow(std::sqrt(-z), 3.0);
+}
+
+double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, double mu) {
+    if (!std::isfinite(dt) || !std::isfinite(vr0) || !std::isfinite(alpha)) {
+        throw std::invalid_argument("solveKeplerUniversal: dt, vr0 and alpha must be finite");
+    }
+    if (!std::isfinite(r0) || r0 <= 0.0 || !std::isfinite(mu) || mu <= 0.0) {
+        throw std::invalid_argument("solveKeplerUniversal: r0 and mu must be positive and finite");
+    }
+
+    // Semi-latus rectum from the energy, v^2 = mu * (2 / r0 - alpha), and h^2 = r0^2 * (v^2 - vr0^2)
+    const double p = r0 * (2.0 - alpha * r0) - r0 * r0 * vr0 * vr0 / mu;
+    if (p <= 0.0) {
+        throw std::invalid_argument("solveKeplerUniversal: no orbit has these r0, vr0 and alpha");
+    }
+    const double ecc = std::sqrt(std::max(0.0, 1.0 - p * alpha));
+    const double rPeriapsis = p / (1.0 + ecc);
+
+    // X has the sign of dt. Going backward is the same as going forward with the opposite radial velocity.
+    const double target = std::sqrt(mu) * std::abs(dt);
+    const double sigma = std::copysign(1.0, dt) * r0 * vr0 / std::sqrt(mu);
+
+    // dX/dt = sqrt(mu) / r, and r is never smaller than at periapsis, so X can't be above this upper limit
+    double lower = 0.0;
+    double upper = target / rPeriapsis;
+    double X = target / r0;
+    double step = upper;
+    for (int i = 0; i < KEPLER_MAX_ITERATIONS; i++) {
+        const double z = alpha * X * X;
+        const double C = stumpffC(z);
+        const double S = stumpffS(z);
+        const double f = sigma * X * X * C + (1.0 - alpha * r0) * X * X * X * S + r0 * X - target;
+        const double r = sigma * X * (1.0 - z * S) + (1.0 - alpha * r0) * X * X * C + r0;  // df/dX
+
+        // f always increases with X, so its sign says on which side the solution is. It overflows if X is far too high.
+        if (!std::isfinite(f) || f > 0.0) {
+            upper = X;
+        } else {
+            lower = X;
+        }
+
+        // Newton step, or bisection if it leaves the limits or is not at least 2 times smaller than the last step
+        double next = X - f / r;
+        if (!(next >= lower && next <= upper) || std::abs(next - X) > 0.5 * std::abs(step)) {
+            next = lower + 0.5 * (upper - lower);
+        }
+        step = next - X;
+        X = next;
+        if (std::abs(step) <= UNIVERSAL_TOLERANCE * X) {
+            return std::copysign(X, dt);
+        }
+    }
+    throw std::runtime_error("solveKeplerUniversal: did not converge");
 }
 
 OE propagateKepler(const OE& oe, double t) {

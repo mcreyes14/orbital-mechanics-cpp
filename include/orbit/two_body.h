@@ -82,6 +82,27 @@ double stumpffC(double z);
 double stumpffS(double z);
 
 /**
+ * @brief Solves the universal Kepler equation for X with Newton's method, for any type of orbit.
+ *
+ *   sqrt(mu) * dt = (r0 * vr0 / sqrt(mu)) * X^2 * C(z) + (1 - alpha * r0) * X^3 * S(z) + r0 * X,  z = alpha * X^2
+ *
+ * Keeps X between two limits, and uses bisection when a Newton step leaves them or is too slow.
+ * Unlike the other solvers, it also works for ecc very close to 1.
+ * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3. Limits and bisection as in SPICE's PROP2B.
+ *
+ * @param dt     [s] time from the initial position, negative to go backward
+ * @param r0     [km] initial distance from the body's center, r0 > 0
+ * @param vr0    [km/s] initial radial velocity, r.dot(v) / r0, negative if approaching the body
+ * @param alpha  [1/km] 1 / a = 2 / r0 - v^2 / mu, positive for an ellipse, 0 for a parabola, negative for a hyperbola
+ * @param mu     [km^3/s^2] gravitational parameter of the body
+ * @return       [km^0.5] universal anomaly X, with the same sign as dt
+ * @throws std::invalid_argument if an input is not finite, r0 or mu is not positive, or no orbit has these values,
+ *         which includes straight lines
+ * @throws std::runtime_error if it does not converge
+ */
+double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, double mu);
+
+/**
  * @brief Two-body propagation with Kepler's equation: M = M0 + n * t. Only trueAnomaly changes.
  *
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
