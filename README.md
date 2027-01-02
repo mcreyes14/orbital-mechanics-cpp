@@ -9,7 +9,7 @@ A C++20 astrodynamics library: orbital elements, numerical propagation and the s
 - Converts classical orbital elements to position and velocity in an Earth-centered inertial (ECI) frame, and back
 - Computes the period, mean motion, energy, angular momentum and eccentric anomaly of an orbit
 - Solves Kepler's equation, to propagate any two-body orbit (ellipse, parabola or hyperbola) to any time
-- Propagates a position and velocity directly with the f and g functions, for any two-body orbit
+- Propagates a position and velocity directly with the f and g functions or universal variables, for any two-body orbit
 - Propagates an orbit numerically with RKF7(8) (Boost.Odeint), with optional J2, forward or backward in time
 - Saves the states along an orbit at a fixed time step
 - Computes the STM of a two-body orbit
@@ -160,6 +160,7 @@ The tests compare the library with independent answers and with quantities that 
 | Two-body velocity, hyperbola and parabola, forward and backward | Kepler's equation | 1.3e-11 km/s | 6.2e-11 km/s (hyperbola), 1.3e-10 km/s (parabola) |
 | f and g position; ellipse, hyperbola (`ecc` = 1.4) and parabola; forward and backward | RKF7(8) without J2 | 2.4e-6 km | 2.5e-5 km (ellipse), 5.8e-6 km (hyperbola), 9.9e-6 km (parabola) |
 | f and g velocity; ellipse, hyperbola and parabola; forward and backward | RKF7(8) without J2 | 2.6e-9 km/s | 2.7e-8 km/s (ellipse), 6.2e-11 km/s (hyperbola), 1.3e-10 km/s (parabola) |
+| `propagateUniversal` position and velocity; ellipse, hyperbola, parabola and `ecc` = 1 ± 1e-8; forward and backward | SPICE's `prop2b_c` | 4.2e-14 [-] | 4e-13 [-] |
 | Kepler's equation, `ecc` from 0 to 0.99 | `M` calculated back from the solution | 1.5e-17 rad | 1e-12 rad in `E` |
 | Hyperbolic Kepler equation, `M` from -1000 to 1000 rad | `M` calculated back from the solution | 3.6e-15 rad | 1e-12 rad in `H` |
 | Barker's equation (parabola), `M` from -10000 to 10000 rad | `M` calculated back from the solution | 3.6e-12 rad | 1e-12 in `B` |
@@ -178,7 +179,7 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 - `a` and `mu` must use consistent units, such as km and km^3/s^2.
 - `mu`, `Re` and `J2` must come from the same gravity model: `earthEGM96` or `earthTSB`, in km and s.
 - `OE` and `state2OE` support every type of orbit: ellipses (`a > 0`), hyperbolas (`a < 0`) and parabolas (infinite `a`, created with `OE::fromP`).
-- `propagateKepler` and `propagateFG` also support every type of orbit, but lose precision if `ecc` is very close to 1 and not exactly 1. The `propagateKepler` comment in `two_body.h` gives the measured errors.
+- `propagateKepler` and `propagateFG` also support every type of orbit, but lose precision if `ecc` is very close to 1 and not exactly 1. The `propagateKepler` comment in `two_body.h` gives the measured errors. For those orbits, use `propagateUniversal`.
 - `period`, `meanMotion` and `eAnom` only support ellipses (`ecc < 1`), and throw for other orbits.
 - For circular and equatorial orbits, `state2OE` sets undefined angles to 0.0: `argPeriapsis` if circular, `raan` if equatorial.
 - The STM includes two-body gravity only, not J2.
@@ -194,7 +195,7 @@ Errors marked [-] are relative. Each error is the largest one measured, and can 
 | `include/orbit/body_constants.h` | GM values from SPICE kernels: `loadKernel`, `bodyGM` |
 | `include/orbit/forces.h` | Accelerations (two-body, J2, drag) and the two-body gradient |
 | `include/orbit/state.h` | The `State` type: position and velocity |
-| `include/orbit/two_body.h` | Kepler's problem: `solveKepler`, `solveKeplerHyperbolic`, `solveKeplerParabolic`, `solveKeplerUniversal`, `stumpffC`, `stumpffS`, `propagateKepler`, `propagateFG` |
+| `include/orbit/two_body.h` | Kepler's problem: `solveKepler`, `solveKeplerHyperbolic`, `solveKeplerParabolic`, `solveKeplerUniversal`, `stumpffC`, `stumpffS`, `propagateKepler`, `propagateFG`, `propagateUniversal` |
 | `include/orbit/propagator.h` | `propagateRKF78`, `propagateRKF78Path`, `propagateRKF78STM` |
 | `src/` | Library code for the headers above, except `constants.h` and `state.h`|
 | `apps/elements_csv.cpp` | Writes the elements of an orbit with J2 to a CSV file |
