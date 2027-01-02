@@ -47,13 +47,19 @@ if(PROJECT_IS_TOP_LEVEL)
     option(ORBIT_BUILD_VIEWER "Build the viewer program (needs VTK)" OFF)
     if(ORBIT_BUILD_VIEWER)
         find_package(VTK REQUIRED COMPONENTS
+            ChartsCore
+            CommonCore
+            CommonDataModel
             InteractionStyle
+            RenderingContext2D
+            RenderingContextOpenGL2
             RenderingCore
             RenderingOpenGL2
+            ViewsContext2D
         )
         add_executable(viewer apps/viewer.cpp)
         target_compile_options(viewer PRIVATE -Wall -Wextra)
-        target_link_libraries(viewer PRIVATE ${VTK_LIBRARIES})
+        target_link_libraries(viewer PRIVATE orbit::orbit ${VTK_LIBRARIES})
         vtk_module_autoinit(TARGETS viewer MODULES ${VTK_LIBRARIES})
     endif()
 
