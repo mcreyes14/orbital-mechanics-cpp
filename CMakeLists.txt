@@ -50,6 +50,7 @@ if(PROJECT_IS_TOP_LEVEL)
             ChartsCore
             CommonCore
             CommonDataModel
+            IOImage
             InteractionStyle
             RenderingContext2D
             RenderingContextOpenGL2

@@ -1,4 +1,5 @@
 // Propagates an orbit for one day with two-body gravity and J2, and plots the change in its orbital elements with VTK.
+// Run it from the project root (./build/viewer), because it saves the plot to build/elements.png.
 // Scroll to zoom, drag to move, press q to close.
 #include <cmath>
 #include <cstddef>
@@ -17,6 +18,7 @@
 #include <vtkContextView.h>
 #include <vtkDoubleArray.h>
 #include <vtkNew.h>
+#include <vtkPNGWriter.h>
 #include <vtkPen.h>
 #include <vtkPlot.h>
 #include <vtkRenderWindow.h>
@@ -24,6 +26,7 @@
 #include <vtkRenderer.h>
 #include <vtkTable.h>
 #include <vtkVector.h>
+#include <vtkWindowToImageFilter.h>
 
 #include "orbit/constants.h"
 #include "orbit/elements.h"
@@ -65,6 +68,19 @@ static vtkPlot* drawLine(vtkChart* chart,
     chart->GetAxis(vtkAxis::BOTTOM)->SetTitle(xLabel);
     chart->GetAxis(vtkAxis::LEFT)->SetTitle(yLabel);
     return line;
+}
+
+// Saves what the window shows as a PNG image, and returns false if the file could not be written
+static bool savePNG(vtkRenderWindow* window, const std::string& fileName) {
+    vtkNew<vtkWindowToImageFilter> image;
+    image->SetInput(window);
+    image->ReadFrontBufferOff();  // read the drawn image, not the screen, so other windows never appear in it
+
+    vtkNew<vtkPNGWriter> writer;
+    writer->SetFileName(fileName.c_str());
+    writer->SetInputConnection(image->GetOutputPort());
+    writer->Write();
+    return writer->GetErrorCode() == 0;
 }
 
 int main() {
@@ -152,5 +168,13 @@ int main() {
     raanChart->GetLegend()->SetVerticalAlignment(vtkChartLegend::BOTTOM);
 
     view->GetRenderWindow()->Render();  // draw once
-    view->GetInteractor()->Start();     // wait for the mouse and keyboard until the window is closed
+
+    const std::string fileName = "build/elements.png";
+    if (savePNG(view->GetRenderWindow(), fileName)) {
+        std::cout << "saved the plot to " << fileName << "\n";
+    } else {
+        std::cerr << "could not write " << fileName << "\n";
+    }
+
+    view->GetInteractor()->Start();  // wait for the mouse and keyboard until the window is closed
 }
