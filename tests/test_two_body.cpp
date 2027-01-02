@@ -7,11 +7,13 @@
 
 #include "check.h"
 #include "orbit/two_body.h"
+#include "test_orbits.h"
 
 using namespace orbit;
 
-static constexpr double ANOMALY_TOL = 1e-12;  // error allowed in E, H [rad] or B [-], same as KEPLER_TOLERANCE
-static constexpr double STUMPFF_TOL = 1e-14;  // [-] error allowed in C(z) or S(z), a margin over rounding (1e-16)
+static constexpr double ANOMALY_TOL = 1e-12;    // error allowed in E, H [rad] or B [-], same as KEPLER_TOLERANCE
+static constexpr double STUMPFF_TOL = 1e-14;    // [-] error allowed in C(z) or S(z), a margin over rounding (1e-16)
+static constexpr double UNIVERSAL_TOL = 1e-11;  // [-] relative error allowed in X, 10 times UNIVERSAL_TOLERANCE
 
 // Solves for H, then calculates M from it and compares it with the original
 static void checkHyperbolic(const std::string& name, double M, double ecc) {
@@ -144,6 +146,88 @@ static void testStumpffRejects() {
     checkThrows<std::invalid_argument>("stumpff: S(inf)", [&] { stumpffS(infinity); });
 }
 
+// Starts an ellipse at E0 and compares X with the one from solveKepler: X = sqrt(a) * (E - E0)
+static void checkUniversalElliptic(const std::string& name, double E0, double dt) {
+    const double mu = testGravity.mu;
+    const double a = 20000.0;  // [km]
+    const double ecc = 0.5;    // [-]
+    const double r0 = a * (1.0 - ecc * std::cos(E0));
+    const double vr0 = std::sqrt(mu * a) * ecc * std::sin(E0) / r0;
+    const double M = E0 - ecc * std::sin(E0) + std::sqrt(mu / (a * a * a)) * dt;
+    const double expected = std::sqrt(a) * (solveKepler(M, ecc) - E0);
+
+    check(name, solveKeplerUniversal(dt, r0, vr0, 1.0 / a, mu) / expected - 1.0, UNIVERSAL_TOL);
+}
+
+// Starts a hyperbola at H0 and compares X with the one from solveKeplerHyperbolic: X = sqrt(-a) * (H - H0)
+static void checkUniversalHyperbolic(const std::string& name, double H0, double dt) {
+    const double mu = testGravity.mu;
+    const double a = -20000.0;  // [km]
+    const double ecc = 1.4;     // [-]
+    const double r0 = a * (1.0 - ecc * std::cosh(H0));
+    const double vr0 = std::sqrt(-mu * a) * ecc * std::sinh(H0) / r0;
+    const double M = -H0 + ecc * std::sinh(H0) + std::sqrt(mu / (-a * a * a)) * dt;
+    const double expected = std::sqrt(-a) * (solveKeplerHyperbolic(M, ecc) - H0);
+
+    check(name, solveKeplerUniversal(dt, r0, vr0, 1.0 / a, mu) / expected - 1.0, UNIVERSAL_TOL);
+}
+
+// Starts a parabola at B0 and compares X with the one from solveKeplerParabolic: X = sqrt(p) * (B - B0)
+static void checkUniversalParabolic(const std::string& name, double B0, double dt) {
+    const double mu = testGravity.mu;
+    const double p = 16000.0;  // [km]
+    const double r0 = p * (1.0 + B0 * B0) / 2.0;
+    const double vr0 = std::sqrt(mu / p) * 2.0 * B0 / (1 + B0 * B0);
+    const double M = std::sqrt(mu / (p * p * p)) * dt + B0 / 2.0 + B0 * B0 * B0 / 6.0;
+    const double expected = std::sqrt(p) * (solveKeplerParabolic(M) - B0);
+
+    check(name, solveKeplerUniversal(dt, r0, vr0, 0.0, mu) / expected - 1.0, UNIVERSAL_TOL);
+}
+
+static void testUniversal() {
+    checkUniversalElliptic("universal: elliptic, E0 = 1.0, dt = 3600", 1.0, 3600.0);
+    checkUniversalElliptic("universal: elliptic, E0 = -1.0, dt = 3600", -1.0, 3600.0);
+    checkUniversalElliptic("universal: elliptic, E0 = 1.0, dt = -3600", 1.0, -3600.0);
+    checkUniversalElliptic("universal: elliptic, E0 = -1.0, dt = -3600", -1.0, -3600.0);
+    checkUniversalElliptic("universal: elliptic, E0 = 1.0, dt = 86400", 1.0, 86400.0);
+    checkUniversalElliptic("universal: elliptic, E0 = -1.0, dt = 86400", -1.0, 86400.0);
+
+    checkUniversalHyperbolic("universal: hyperbolic, H0 = 1.0, dt = 3600", 1.0, 3600.0);
+    checkUniversalHyperbolic("universal: hyperbolic, H0 = -1.0, dt = 3600", -1.0, 3600.0);
+    checkUniversalHyperbolic("universal: hyperbolic, H0 = 1.0, dt = -3600", 1.0, -3600.0);
+    checkUniversalHyperbolic("universal: hyperbolic, H0 = -1.0, dt = -3600", -1.0, -3600.0);
+    checkUniversalHyperbolic("universal: hyperbolic, H0 = 1.0, dt = 86400", 1.0, 86400.0);
+    checkUniversalHyperbolic("universal: hyperbolic, H0 = -1.0, dt = 86400", -1.0, 86400.0);
+
+    checkUniversalParabolic("universal: parabolic, B0 = 1.0, dt = 3600", 1.0, 3600.0);
+    checkUniversalParabolic("universal: parabolic, B0 = -1.0, dt = 3600", -1.0, 3600.0);
+    checkUniversalParabolic("universal: parabolic, B0 = 1.0, dt = -3600", 1.0, -3600.0);
+    checkUniversalParabolic("universal: parabolic, B0 = -1.0, dt = -3600", -1.0, -3600.0);
+    checkUniversalParabolic("universal: parabolic, B0 = 1.0, dt = 86400", 1.0, 86400.0);
+    checkUniversalParabolic("universal: parabolic, B0 = -1.0, dt = 86400", -1.0, 86400.0);
+
+    check("universal: dt = 0", solveKeplerUniversal(0.0, 10000.0, 1.0, 1.0 / 20000.0, testGravity.mu), 0.0);
+}
+
+static void testUniversalRejects() {
+    const double dt = 3600.0;            // [s]
+    const double r0 = 10000.0;           // [km]
+    const double vr0 = 1.0;              // [km/s]
+    const double alpha = 1.0 / 20000.0;  // [1/km]
+    const double mu = testGravity.mu;
+
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+
+    checkThrows<std::invalid_argument>("solveKeplerUniversal: dt is NaN",
+                                       [&] { solveKeplerUniversal(nan, r0, vr0, alpha, mu); });
+    checkThrows<std::invalid_argument>("solveKeplerUniversal: r0 = 0",
+                                       [&] { solveKeplerUniversal(dt, 0.0, vr0, alpha, mu); });
+    checkThrows<std::invalid_argument>("solveKeplerUniversal: mu = 0",
+                                       [&] { solveKeplerUniversal(dt, r0, vr0, alpha, 0.0); });
+    checkThrows<std::invalid_argument>("solveKeplerUniversal: alpha = 3.0/r0 with vr0 = 0",
+                                       [&] { solveKeplerUniversal(dt, r0, 0.0, 3.0 / r0, mu); });
+}
+
 int main() {
     testHyperbolic();
     testHyperbolaRejects();
@@ -153,6 +237,8 @@ int main() {
     testParabolicRejects();
     testStumpff();
     testStumpffRejects();
+    testUniversal();
+    testUniversalRejects();
 
     return failures > 0 ? 1 : 0;
 }
