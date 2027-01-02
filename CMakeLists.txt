@@ -43,6 +43,20 @@ if(PROJECT_IS_TOP_LEVEL)
     target_compile_options(elements_csv PRIVATE -Wall -Wextra)
     target_link_libraries(elements_csv PRIVATE orbit::orbit)
 
+    # ---- Viewer: optional, because it needs VTK ----
+    option(ORBIT_BUILD_VIEWER "Build the viewer program (needs VTK)" OFF)
+    if(ORBIT_BUILD_VIEWER)
+        find_package(VTK REQUIRED COMPONENTS
+            InteractionStyle
+            RenderingCore
+            RenderingOpenGL2
+        )
+        add_executable(viewer apps/viewer.cpp)
+        target_compile_options(viewer PRIVATE -Wall -Wextra)
+        target_link_libraries(viewer PRIVATE ${VTK_LIBRARIES})
+        vtk_module_autoinit(TARGETS viewer MODULES ${VTK_LIBRARIES})
+    endif()
+
     # ---- Tests ----
     enable_testing()
 
