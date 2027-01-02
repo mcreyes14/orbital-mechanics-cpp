@@ -103,15 +103,25 @@ double stumpffS(double z);
 double solveKeplerUniversal(double dt, double r0, double vr0, double alpha, double mu);
 
 /**
- * @brief Two-body propagation with Kepler's equation: M = M0 + n * t. Only trueAnomaly changes.
+ * @brief Two-body propagation with Kepler's equation, for any type of orbit. Only trueAnomaly changes.
  *
+ *   ellipse (ecc < 1):    M = E - ecc * sin(E),   n = sqrt(mu / a^3)
+ *   parabola (ecc = 1):   M = B / 2 + B^3 / 6,    n = sqrt(mu / p^3)
+ *   hyperbola (ecc > 1):  M = ecc * sinh(H) - H,  n = sqrt(mu / (-a)^3)
+ *
+ * In all of them M = M0 + n * t, and the solver for that type of orbit gives the anomaly after t.
+ * It loses precision if ecc is very close to 1, but not exactly 1. Compared with SPICE's prop2b_c over 1 day, with
+ * periapsis at 8000 km, the largest relative position errors were:
+ *   |ecc - 1| = 1e-6:  3e-7 for an ellipse, 5e-10 for a hyperbola
+ *   |ecc - 1| = 1e-8:  7e-4 for an ellipse, 2e-8 for a hyperbola
  * Source: Curtis, Orbital Mechanics for Engineering Students, ch. 3.
  *
  * @param oe  elements at t = 0
  * @param t   [s] time to propagate, negative to go backward
  * @return    elements after t, with trueAnomaly from -pi to pi (not wrapped to 0 to 2*pi)
- * @throws std::invalid_argument if t is not finite
- * @throws std::runtime_error if solveKepler does not converge
+ * @throws std::invalid_argument if t is not finite, or is so long that trueAnomaly rounds to the point where r is
+ *         infinite (parabola and hyperbola)
+ * @throws std::runtime_error if the solver does not converge, seen for ellipses with 1 - ecc of about 1e-8 or less
  */
 OE propagateKepler(const OE& oe, double t);
 
