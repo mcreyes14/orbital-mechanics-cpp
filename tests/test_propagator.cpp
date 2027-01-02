@@ -70,6 +70,38 @@ static void testBackwardTwoBody() {
     check("backward v error", vErr, 2.7e-8);
 }
 
+// Compares propagateKepler with RKF7(8) without J2, from the same initial state. t is negative to go backward.
+static void checkKepler(const std::string& name, const OE& oe, double t, double rTol, double vTol) {
+    State s0;
+    s0 << oe.r_ECI(), oe.v_ECI();
+
+    const State sNum = propagateRKF78(s0, mu, Re, 0.0, t);
+    const OE oeKep = propagateKepler(oe, t);
+
+    check(name + " r error", (sNum.head<3>() - oeKep.r_ECI()).norm(), rTol);  // [km]
+    check(name + " v error", (sNum.tail<3>() - oeKep.v_ECI()).norm(), vTol);  // [km/s]
+}
+
+static void testKeplerHyperbola() {
+    // measured 5.8e-7 km and 6.2e-12 km/s, the largest of forward and backward, over 1 day with integrator tol 1e-12;
+    // tol is about 10x that
+    const double rTol = 5.8e-6;   // [km]
+    const double vTol = 6.2e-11;  // [km/s]
+
+    checkKepler("hyperbola", testHyperbolicOrbit(), tEnd, rTol, vTol);
+    checkKepler("backward hyperbola", testHyperbolicOrbit(), -tEnd, rTol, vTol);
+}
+
+static void testKeplerParabola() {
+    // measured 9.9e-7 km and 1.3e-11 km/s, the largest of forward and backward, over 1 day with integrator tol 1e-12;
+    // tol is about 10x that
+    const double rTol = 9.9e-6;   // [km]
+    const double vTol = 1.3e-10;  // [km/s]
+
+    checkKepler("parabola", testParabolicOrbit(), tEnd, rTol, vTol);
+    checkKepler("backward parabola", testParabolicOrbit(), -tEnd, rTol, vTol);
+}
+
 double energyJ2(const State& s) {
     double r = s.head<3>().norm();
     double v = s.tail<3>().norm();
@@ -242,6 +274,8 @@ static void testRejectsBadTimes() {
 int main() {
     testTwoBody();
     testBackwardTwoBody();
+    testKeplerHyperbola();
+    testKeplerParabola();
     testHz();
     testEnergy();
     testForwardBackwardJ2();
