@@ -6,6 +6,7 @@
                 "${workspaceFolder}/include",
                 "${workspaceFolder}/**",
                 "C:/msys64/ucrt64/include/eigen3",
+                "C:/msys64/ucrt64/include/vtk",
                 "${env:USERPROFILE}/cspice/include"
             ],
             "defines": [
@@ -23,6 +24,7 @@
             "includePath": [
                 "${workspaceFolder}/include",
                 "/opt/homebrew/include/eigen3",
+                "/opt/homebrew/include/vtk",
                 "/opt/homebrew/include"
             ],
             "compilerPath": "/usr/bin/clang++",
